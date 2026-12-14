@@ -206,6 +206,7 @@
 
     const nameEl = document.getElementById("sidebarUser");
     if (nameEl) nameEl.textContent = profile.artist_name || profile.email || "";
+    setSidebarAvatar(profile.avatar_url);
 
     const setCollapsed = (c) => {
       sidebar.classList.toggle("collapsed", c);
@@ -238,6 +239,14 @@
     });
   }
 
+  function setSidebarAvatar(url) {
+    const dot = document.querySelector(".sidebar-user .nav-icon");
+    if (!dot) return;
+    dot.innerHTML = url && isHttpUrl(url)
+      ? `<img src="${esc(url)}" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover">`
+      : "●";
+  }
+
   /* ---------------- misc ---------------- */
 
   // Supabase returns at most 1000 rows per request; page through larger tables.
@@ -255,7 +264,7 @@
     sb, cfg, configured,
     esc, num, fullNum, money, date, isoDay, toDate, pctChange, qs, safeNext, isHttpUrl, pageUrl,
     coverUrl, initials, statusBadge, STATUS, PLATFORMS,
-    toast, showConfigWarning, loadHeader, requireAuth, fetchAll,
+    toast, showConfigWarning, loadHeader, requireAuth, fetchAll, setSidebarAvatar,
   };
 
   document.addEventListener("DOMContentLoaded", () => {

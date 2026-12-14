@@ -68,6 +68,17 @@ html:not(.authed) .mobile-toggle { display: none !important; }
   display: flex; align-items: center; justify-content: center;
   font-weight: 900; letter-spacing: 0.05em;
 }
+.avatar { overflow: hidden; flex-shrink: 0; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-edit { position: relative; cursor: pointer; border-radius: 50%; display: block; }
+.avatar-overlay {
+  position: absolute; inset: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.6); color: white;
+  font-size: 0.58rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+  opacity: 0; transition: opacity 0.2s ease;
+}
+.avatar-edit:hover .avatar-overlay, .avatar-edit:focus-within .avatar-overlay { opacity: 1; }
 .profile-info strong { display: block; }
 .profile-info span {
   font-size: 0.7rem; opacity: 0.45; text-transform: uppercase; letter-spacing: 0.12em;

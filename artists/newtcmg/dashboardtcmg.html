@@ -28,7 +28,11 @@
       <p id="reportRange">Streaming &amp; Revenue Analytics</p>
     </div>
     <div class="profile">
-      <div class="avatar" id="avatar"></div>
+      <label class="avatar-edit" title="Change profile picture">
+        <div class="avatar" id="avatar"></div>
+        <span class="avatar-overlay">Change</span>
+        <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp" hidden>
+      </label>
       <div class="profile-info">
         <strong id="profileName"></strong>
         <span>Triple Crown Artist</span>
@@ -112,10 +116,53 @@
 
   document.getElementById("profileName").textContent = profile.artist_name || profile.email;
   const avatar = document.getElementById("avatar");
-  if (profile.avatar_url && TC.isHttpUrl(profile.avatar_url)) {
-    avatar.innerHTML = `<img class="avatar" src="${esc(profile.avatar_url)}" alt="">`;
-  } else {
-    avatar.textContent = initials(profile.artist_name || profile.email);
+  const showAvatar = (url) => {
+    if (url && TC.isHttpUrl(url)) avatar.innerHTML = `<img src="${esc(url)}" alt="">`;
+    else avatar.textContent = initials(profile.artist_name || profile.email);
+  };
+  showAvatar(profile.avatar_url);
+
+  // Profile picture upload: crop to a 400×400 square, upload, save on the profile
+  document.getElementById("avatarInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return TC.toast("Choose an image file", "error");
+    if (file.size > 10 * 1024 * 1024) return TC.toast("Image must be under 10 MB", "error");
+    try {
+      const blob = await squareJpeg(file, 400);
+      const path = `${profile.id}/avatar-${Date.now()}.jpg`;
+      const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      const url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.from("profiles").update({ avatar_url: url }).eq("id", profile.id);
+      if (error) throw error;
+      // tidy up the previous picture (ignore failures)
+      const old = profile.avatar_url && profile.avatar_url.split("/avatars/")[1];
+      if (old) sb.storage.from("avatars").remove([decodeURIComponent(old.split("?")[0])]);
+      profile.avatar_url = url;
+      showAvatar(url);
+      TC.setSidebarAvatar && TC.setSidebarAvatar(url);
+      TC.toast("Profile picture updated");
+    } catch (err) {
+      TC.toast("Upload failed: " + (err.message || err), "error");
+    }
+  });
+
+  function squareJpeg(file, size) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const c = document.createElement("canvas");
+        c.width = c.height = size;
+        c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(img.src);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't process image"))), "image/jpeg", 0.88);
+      };
+      img.onerror = () => reject(new Error("Couldn't read that image"));
+      img.src = URL.createObjectURL(file);
+    });
   }
 
   const [summaryRes, releasesRes] = await Promise.all([
