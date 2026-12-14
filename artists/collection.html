@@ -460,6 +460,7 @@ body.ambient .corner-ui.r:hover{opacity:1}
      MUSIC format:  "vinyl" | "cd" | "cassette" | "digital"
      MOVIES format: "dvd" | "vhs" | "digital"
      GAMES format:  "case" | "cartridge" | "digital"
+     isbn:   optional (books) — finds that exact edition's cover.
      cover:  optional image URL for any book, album, movie or game. Without it,
              covers are looked up automatically (see COVERS at the bottom).
      featured: true shows an item face-out (on a shelf or framed on the wall).
@@ -471,32 +472,73 @@ body.ambient .corner-ui.r:hover{opacity:1}
      ===================================================================== -->
 <script>
 const BOOKS = [
-  { title: "The Remains of the Day", author: "Kazuo Ishiguro", rating: 5, when: "2025",
-    blurb: "A butler takes a motoring trip across England and slowly reckons with a lifetime of service." },
-  { title: "Piranesi", author: "Susanna Clarke", rating: 4.5, when: "2025",
-    blurb: "A man lives alone in an endless house of statues and tides, keeping careful notes." },
-  { title: "Project Hail Mary", author: "Andy Weir", rating: 4, when: "2024",
-    blurb: "A science teacher wakes up on a spaceship with no memory and one job: save the sun." },
-  { title: "Middlemarch", author: "George Eliot", rating: 4.5, when: "2023",
-    blurb: "A whole provincial town, its marriages and ambitions, told with enormous patience." },
-  { title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", rating: 4, when: "2024",
-    blurb: "An envoy on an ice-bound world learns to see past his own ideas of gender." },
-  { title: "Station Eleven", author: "Emily St. John Mandel", rating: 4, when: "2023",
-    blurb: "A travelling theatre troupe performs Shakespeare after the collapse." },
-  { title: "Circe", author: "Madeline Miller", rating: 3.5, when: "2024",
-    blurb: "The witch of Aiaia tells her own side of the myths." },
-  { title: "The Overstory", author: "Richard Powers", rating: 4.5, when: "2025",
-    blurb: "Nine lives slowly braided together by trees." },
-  { title: "A Gentleman in Moscow", author: "Amor Towles", rating: 4, when: "2022",
-    blurb: "A count is sentenced to spend his life inside a grand hotel." },
-  { title: "Dune", author: "Frank Herbert", rating: 4, when: "2021",
-    blurb: "Desert politics, prophecy, and a very valuable spice." },
-  { title: "The Name of the Rose", author: "Umberto Eco", rating: 3.5, when: "2022",
-    blurb: "A murder mystery in a medieval monastery with a remarkable library." },
-  { title: "Braiding Sweetgrass", author: "Robin Wall Kimmerer", rating: 5, when: "2025",
-    blurb: "Essays on botany, Indigenous knowledge, and reciprocity with the land." },
-  { title: "Tomorrow, and Tomorrow, and Tomorrow", author: "Gabrielle Zevin", rating: 4, when: "2023",
-    blurb: "Two friends spend thirty years making video games together." },
+  { title: "Batman: Bat Signal", author: "Danielle Selber", rating: 4, when: "2025", blurb: "" },
+  { title: "Everyone's a Aliebn When Ur a Aliebn Too", author: "Jomny Sun", isbn: "9780062569028", rating: 5, when: "2025", blurb: "" },
+  { title: "White Fang", author: "Jack London", isbn: "9780816728930", rating: null, blurb: "" },
+  { title: "Population Geography", author: "K. Bruce Newbold", isbn: "9781538140789", rating: 3, when: "2022", blurb: "" },
+  { title: "The Complete Persepolis", author: "Marjane Satrapi", isbn: "9780375714832", rating: 5, when: "2023", blurb: "" },
+  { title: "1984", author: "George Orwell", isbn: "9781785996313", rating: 5, when: "2021", blurb: "" },
+  { title: "Half Brother", author: "Kenneth Oppel", isbn: "9781554688128", rating: null, blurb: "" },
+  { title: "Prisoner of Tehran", author: "Marina Nemat", isbn: "9780143052173", rating: 5, when: "2019", blurb: "" },
+  { title: "The Communist Manifesto", author: "Karl Marx", isbn: "9781945186257", rating: 3, when: "2021", blurb: "" },
+  { title: "The Subtle Art of Not Giving a F*ck", author: "Mark Manson", isbn: "9780062641540", rating: 3, when: "2020", blurb: "" },
+  { title: "The Autobiography of Gucci Mane", author: "Gucci Mane", isbn: "9781501165344", rating: 5, when: "2020", blurb: "" },
+  { title: "The Ward", author: "John Lorinc", isbn: "9781552453117", rating: 4, when: "2023", blurb: "" },
+  { title: "Raised in Captivity", author: "Chuck Klosterman", isbn: "9780735217928", rating: 4, when: "2022", blurb: "" },
+  { title: "Incidents in the Life of a Slave Girl", author: "Harriet Ann Jacobs", isbn: "9781398805439", rating: 5, when: "2022", blurb: "" },
+  { title: "The Book of Negroes", author: "Lawrence Hill", rating: 5, when: "2017", blurb: "" },
+  { title: "Hiroshima", author: "John Hersey", isbn: "9781684116881", rating: 5, when: "2020", blurb: "" },
+  { title: "A Brief History of Time", author: "Stephen W. Hawking", isbn: "9780553380163", rating: 4, when: "2021", blurb: "" },
+  { title: "Sapiens: A Brief History of Humankind", author: "Yuval Noah Harari", isbn: "9780771038518", rating: 5, when: "2020", blurb: "" },
+  { title: "Dream Psychology", author: "Sigmund Freud", isbn: "9781398806535", rating: 3, when: "2022", blurb: "" },
+  { title: "Diary of Anne Frank", author: "Anne Frank", isbn: "9780671496203", rating: 4, when: "2020", blurb: "" },
+  { title: "The Great Gatsby", author: "F. Scott Fitzgerald", isbn: "9780241341469", rating: 4, when: "2019", blurb: "" },
+  { title: "The Mamba Mentality", author: "Kobe Bryant", isbn: "9780374201234", rating: 5, when: "2023", blurb: "" },
+  { title: "A Midsummer Night's Dream", author: "William Shakespeare", rating: 4, when: "2023", blurb: "" },
+  { title: "Information Wars", author: "Richard Stengel", isbn: "9780802147981", rating: 4, when: "2022", blurb: "" },
+  { title: "Manhunt: The 12-Day Chase for Lincoln's Killer", author: "James L. Swanson", isbn: "9780060518493", rating: 5, when: "2022", blurb: "" },
+  { title: "It’s cool to be quiet", author: "Helen Vaux", rating: null, when: "2024", blurb: "" },
+  { title: "Indian Horse", author: "Richard Wagamese", isbn: "9781553654025", rating: 5, when: "2019", blurb: "" },
+  { title: "The Hunger Games Trilogy Boxset", author: "Suzanne Collins", isbn: "9780545626385", rating: null, blurb: "" },
+  { title: "Harry Potter and the Philosopher's Stone", author: "J.K. Rowling", isbn: "9780747558194", rating: null, blurb: "" },
+  { title: "Harry Potter and the Chamber of Secrets", author: "J.K. Rowling", isbn: "9781408834978", rating: null, blurb: "" },
+  { title: "The Lightning Thief", author: "Rick Riordan", isbn: "9780786838653", rating: null, blurb: "" },
+  { title: "Darkwing", author: "Kenneth Oppel", isbn: "9780060850555", rating: null, blurb: "" },
+  { title: "I Am Number Four", author: "Pittacus Lore", isbn: "9780061969577", rating: null, blurb: "" },
+  { title: "On the Sidewalk Bleeding", author: "Evan Hunter", rating: null, blurb: "" },
+  { title: "Body Ritual Among the Nacirema", author: "Horace Miner", isbn: "9780829041828", rating: null, when: "2023", blurb: "" },
+  { title: "World Prehistory and Archaeology", author: "Michael Chazan", isbn: "9780367815271", rating: 4, when: "2023", blurb: "" },
+  { title: "Crime and Measurement", author: "Myriam Nafte", isbn: "9781531008529", rating: 4, when: "2021", blurb: "" },
+  { title: "One Fish, Two Fish, Red Fish, Blue Fish", author: "Dr. Seuss", isbn: "9780394800134", rating: null, blurb: "" },
+  { title: "Oh, the Places You’ll Go!", author: "Dr. Seuss", isbn: "9780679805274", rating: null, blurb: "" },
+  { title: "Are You My Mother?", author: "P.D. Eastman", isbn: "9780001713222", rating: null, blurb: "" },
+  { title: "Green Eggs and Ham", author: "Dr. Seuss", isbn: "9780394800165", rating: null, blurb: "" },
+  { title: "The Giving Tree", author: "Shel Silverstein", isbn: "9780060256654", rating: null, blurb: "" },
+  { title: "Chicka Chicka Boom Boom", author: "Bill Martin Jr.", isbn: "9780689835681", rating: null, blurb: "" },
+  { title: "The Hockey Sweater", author: "Roch Carrier", isbn: "9780887761744", rating: null, blurb: "" },
+  { title: "Romeo and Juliet", author: "William Shakespeare", rating: 4, blurb: "" },
+  { title: "The Kite Runner", author: "Khaled Hosseini", isbn: "9780385660075", rating: 5, when: "2019", blurb: "" },
+  { title: "The Giver", author: "Lois Lowry", isbn: "9780385732550", rating: null, blurb: "" },
+  { title: "Dances with Wolves", author: "Michael Blake", isbn: "9780449000755", rating: null, blurb: "" },
+  { title: "Demons of the Ocean", author: "Justin Somper", rating: null, blurb: "" },
+  { title: "Cabin Fever", author: "Jeff Kinney", isbn: "9781419702235", rating: null, blurb: "" },
+  { title: "The Ugly Truth", author: "Jeff Kinney", isbn: "9780810984912", rating: null, blurb: "" },
+  { title: "Dog Days", author: "Jeff Kinney", isbn: "9780810983915", rating: null, blurb: "" },
+  { title: "The Last Straw", author: "Jeff Kinney", isbn: "9780810970687", rating: null, blurb: "" },
+  { title: "Rodrick Rules", author: "Jeff Kinney", isbn: "9780810994737", rating: null, blurb: "" },
+  { title: "Diary of a Wimpy Kid", author: "Jeff Kinney", isbn: "9780810993136", rating: null, blurb: "" },
+  { title: "The Third Wheel", author: "Jeff Kinney", isbn: "9781419705847", rating: null, blurb: "" },
+  { title: "Hard Luck", author: "Jeff Kinney", isbn: "9781419711329", rating: null, blurb: "" },
+  { title: "The Long Haul", author: "Jeff Kinney", isbn: "9781419711893", rating: null, blurb: "" },
+  { title: "Old School", author: "Jeff Kinney", isbn: "9781419717017", rating: null, blurb: "" },
+  { title: "The Christmas Eve Mystery and Other Holiday Stories", author: "Eva Moore", isbn: "9780439545396", rating: null, blurb: "" },
+  { title: "A Christmas Blizzard", author: "Garrison Keillor", isbn: "9780143119883", rating: null, blurb: "" },
+  { title: "The Adventures of Tintin", author: "Alexander C. Irvine", isbn: "9780857510761", rating: null, blurb: "" },
+  { title: "Macbeth", author: "William Shakespeare", isbn: "9780774714808", rating: null, blurb: "" },
+  { title: "Hamlet", author: "William Shakespeare", isbn: "9780774714846", rating: null, blurb: "" },
+  { title: "Charlotte’s Web", author: "E.B. White", isbn: "9780064410939", rating: null, blurb: "" },
+  { title: "Oedipus the King", author: "Sophocles", isbn: "9781416500339", rating: 4, when: "2019", blurb: "" },
+  { title: "To Kill a Mockingbird", author: "Harper Lee", isbn: "9780446314732", rating: 5, when: "2017", blurb: "" },
 ];
 
 const MUSIC = [
@@ -525,30 +567,66 @@ const MUSIC = [
 ];
 
 const MOVIES = [
-  { title: "Spirited Away", director: "Hayao Miyazaki", year: 2001, format: "dvd", rating: 5, when: "2024",
-    blurb: "A girl works in a bathhouse for spirits to free her parents." },
-  { title: "Arrival", director: "Denis Villeneuve", year: 2016, format: "dvd", rating: 4.5, when: "2023",
-    blurb: "A linguist tries to talk with visitors whose language changes how she sees time." },
-  { title: "Paddington 2", director: "Paul King", year: 2017, format: "dvd", rating: 4.5, when: "2025",
-    blurb: "A bear, a pop-up book, and an unjust prison sentence." },
-  { title: "In the Mood for Love", director: "Wong Kar-wai", year: 2000, format: "dvd", rating: 4.5, when: "2024",
-    blurb: "Two neighbours in 1960s Hong Kong, a lot of noodles, and things left unsaid." },
-  { title: "The Grand Budapest Hotel", director: "Wes Anderson", year: 2014, format: "dvd", rating: 4, when: "2023",
-    blurb: "A concierge, his lobby boy, and a stolen painting." },
-  { title: "Before Sunrise", director: "Richard Linklater", year: 1995, format: "vhs", rating: 4, when: "2025",
-    blurb: "Two strangers walk around Vienna talking until morning." },
-  { title: "Alien", director: "Ridley Scott", year: 1979, format: "vhs", rating: 4, when: "2022",
-    blurb: "A cargo crew answers a distress signal. Mistake." },
-  { title: "The Princess Bride", director: "Rob Reiner", year: 1987, format: "vhs", rating: 4.5, when: "2021",
-    blurb: "Fencing, fighting, torture, revenge, giants, monsters, chases, escapes, true love." },
-  { title: "Jurassic Park", director: "Steven Spielberg", year: 1993, format: "vhs", rating: 4, when: "2022",
-    blurb: "A theme park with a very big problem." },
-  { title: "Mad Max: Fury Road", director: "George Miller", year: 2015, format: "digital", rating: 4, when: "2022",
-    blurb: "One long chase across the desert." },
-  { title: "Parasite", director: "Bong Joon-ho", year: 2019, format: "digital", rating: 5, when: "2021",
-    blurb: "A poor family works its way into a rich family's house." },
-  { title: "Past Lives", director: "Celine Song", year: 2023, format: "digital", rating: 4.5, when: "2024",
-    blurb: "Childhood friends reconnect across two decades and two continents." },
+  { title: "The Hunger Games: Sunrise on the Reaping", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Corpse Bride", year: 2005, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Practical Magic", year: 1998, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "You Can See Everything", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Lady Bird", year: 2017, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "The Big Short", year: 2015, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Cruella", year: 2021, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Coyote vs. Acme", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "American Pie", year: 1999, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Spider-Man: Brand New Day", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "The Odyssey", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Johnny English Reborn", year: 2011, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Obsession", year: 2025, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "The Devil Wears Prada 2", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Project Hail Mary", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Nirvanna the Band the Show the Movie", year: 2025, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "F Valentine's Day", year: 2026, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Lights Out", year: 2016, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "It Was Just an Accident", year: 2025, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Wake Up Dead Man", year: 2025, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Zootopia 2", year: 2025, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "The Naked Gun", year: 2025, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Bugonia", year: 2025, format: "dvd", rating: null, when: "2026", blurb: "" },
+  { title: "Nobody 2", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "One Battle After Another", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Weapons", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Happy Gilmore 2", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "But I'm a Cheerleader", year: 1999, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Nobody", year: 2021, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "F1", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Superman", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "My Big Fat Greek Wedding", year: 2002, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "How to Train Your Dragon", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "The Day the Earth Blew Up: A Looney Tunes Movie", year: 2024, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Novocaine", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Final Destination Bloodlines", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "A Minecraft Movie", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Mulan", year: 1998, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Black Mirror: Common People", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Sinners", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "The Wild Robot", year: 2024, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "One of Them Days", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Mickey 17", year: 2025, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "A Real Pain", year: 2024, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "The Healer and the Psychiatrist", year: 2019, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "The Unforgotten", year: 2021, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Unnatural Causes: Becoming American", year: 2008, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "ROLLOUT", year: 2022, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Babylon", year: 2022, format: "dvd", rating: null, when: "2025", blurb: "" },
+  { title: "Plan B", year: 2021, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "Johnny English", year: 2003, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "Shaun of the Dead", year: 2004, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "The Intern", year: 2015, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "Keanu", year: 2016, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "Smile 2", year: 2024, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "I Think I Love My Wife", year: 2007, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "Girls Trip", year: 2017, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "The Nut Job", year: 2014, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "Paul", year: 2011, format: "dvd", rating: null, when: "2024", blurb: "" },
+  { title: "Incoming", year: 2024, format: "dvd", rating: null, when: "2024", blurb: "" },
 ];
 
 const GAMES = [
@@ -593,8 +671,8 @@ const ROOM_LOOKS = { books: 2, music: 2, movies: 2 };
 // Game art needs a free RAWG API key (rawg.io/apidocs).
 const COVERS = {
   auto: true,
-  tmdbKey: "b2b9ed2e239db5319d63e0d5c7360224",
-  rawgKey: "c01ac51a0fa549f4a6f83724dc910eb2",
+  tmdbKey: "",
+  rawgKey: "",
 };
 
 // Travel map. view: "auto" zooms to fit your pins (a whole country if that's all
@@ -853,7 +931,21 @@ function buildMusic(t) {
 }
 
 function buildMovies(t) {
-  const featV = pickFeatured(MOVIES, [1, 2, 2][t - 1]);
+  // Plan the shelves first, so framed posters only go where there's wall space above them.
+  const fmt = m => m.format || "dvd";
+  const cand = pickFeatured(MOVIES, t === 1 ? 1 : 2), rest = MOVIES.filter(m => !cand.includes(m));
+  const per = (w, sw) => Math.max(1, Math.floor((w - 48 + 1.5) / (sw + 1.5)));
+  const hFor = (n, w, sw, RH, min) => { const r = Math.max(min, Math.ceil(n / per(w, sw))); return 22 + r * RH + (r + 1) * 12 + 26; };
+  const LU = { x: 170, w: 300 }, RU = { x: 1130, w: 280 };
+  const nD0 = rest.filter(m => fmt(m) === "dvd").length, nV0 = rest.filter(m => fmt(m) === "vhs").length;
+  const split0 = !nV0 && nD0 > 26;
+  const leftH0 = nV0 ? hFor(nV0, LU.w, 24, 126, 1) : split0 ? hFor(Math.ceil(nD0 / 2), LU.w, 14, 110, 2) : 0;
+  const rightH0 = nD0 ? hFor(nD0 - (split0 ? Math.ceil(nD0 / 2) : 0), RU.w, 14, 110, 2) : 0;
+  const slots = [[LU, leftH0], [RU, rightH0]].slice(0, t === 1 ? 1 : 2).map(([u, uh]) => {
+    const top = uh ? FLOOR - uh : 470, ph = Math.min(210, top - 34 - 42 - 18);
+    return ph >= 100 ? { cx: u.x + u.w / 2, top, ph } : null;
+  }).filter(Boolean);
+  const featV = cand.slice(0, slots.length);
   const items = MOVIES.filter(it => !featV.includes(it)).map(it => ({ it, f: it.format || "dvd" }));
   const dvds = items.filter(x => x.f === "dvd").map(x => spMovie(x.it));
   const vhs = items.filter(x => x.f === "vhs").map(x => spMovie(x.it));
@@ -882,14 +974,20 @@ function buildMovies(t) {
   h += `<div class="console" style="left:${cL}px;top:${cT}px;width:${cw}px;height:${ch}px"><i></i><i></i><i></i></div>`;
   h += `<div class="legs" style="--unit-d:#1a1a1a;left:${cL}px;top:${cT + ch}px;width:${cw}px;height:18px"></div>`;
 
-  // VHS shelf (left) and DVD tower (right)
-  if (vhs.length) h += shelfCase(170, 300, 1, vhs, 126).html;
-  if (dvds.length) h += shelfCase(1150, 250, 2, dvds, 110).html;
+  // VHS on the left; DVDs on the right (and on the left too when there are lots and no VHS)
+  const split = !vhs.length && dvds.length > 26, half = split ? Math.ceil(dvds.length / 2) : 0;
+  if (vhs.length) h += shelfCase(LU.x, LU.w, 1, vhs, 126).html;
+  if (split) h += shelfCase(LU.x, LU.w, 2, dvds.slice(0, half), 110).html;
+  if (dvds.length) h += shelfCase(RU.x, RU.w, 2, dvds.slice(half), 110).html;
 
-  if (t === 1) h += PLANT(478, 1) + LAMP(1420) + MOTES(10, 400, 1200, 250, 650, 21);
-  if (featV[0]) h += wallFo(spMovie, featV[0], t === 1 ? 225 : 215, t === 1 ? 190 : 150, 140, 210);
-  if (featV[1]) h += wallFo(spMovie, featV[1], 1190, 90, 140, 210);
-  if (t === 2) h += RUG(800, 1100, 130, "#33415e", "#c9a24a") + LAMP(1420) + PLANT(60, 1.2) + MOTES(12, 300, 1300, 200, 650, 23);
+  // framed posters for featured films, sized to the wall space above each unit
+  featV.forEach((m, i) => {
+    const sl = slots[i], pw = Math.round(sl.ph * 2 / 3);
+    h += wallFo(spMovie, m, Math.round(sl.cx - (pw + 42) / 2), Math.max(24, sl.top - 34 - (sl.ph + 42)), pw, sl.ph);
+  });
+
+  if (t === 1) h += PLANT(478, 1) + LAMP(1440) + MOTES(10, 400, 1200, 250, 650, 21);
+  if (t === 2) h += RUG(800, 1100, 130, "#33415e", "#c9a24a") + LAMP(1440) + PLANT(60, 1.2) + MOTES(12, 300, 1300, 200, 650, 23);
   if (t === 3) h += RUG(800, 1100, 130, "#5c0f19", "#c9a24a") + MOTES(12, 300, 1300, 100, 650, 29);
   return h + `</div>`;
 }
@@ -1099,6 +1197,13 @@ const enc = encodeURIComponent;
 // Each source returns a URL, null (reached the service, no match) or undefined (couldn't reach it).
 const SOURCES = {
   books: [
+    async it => {
+      if (!it.isbn) return null;
+      const j = await getJSON(`https://openlibrary.org/search.json?isbn=${enc(it.isbn)}&limit=1&fields=cover_i`);
+      if (j === undefined) return undefined;
+      const id = j.docs && j.docs[0] && j.docs[0].cover_i;
+      return id ? `https://covers.openlibrary.org/b/id/${id}-L.jpg` : null;
+    },
     async it => {
       const j = await getJSON(`https://openlibrary.org/search.json?title=${enc(it.title)}&author=${enc(it.author || "")}&limit=1&fields=cover_i`);
       if (j === undefined) return undefined;
