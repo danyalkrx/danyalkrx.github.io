@@ -131,7 +131,7 @@ body::before {
   const $ = (id) => document.getElementById(id);
   const say = (text, type = "error") => { $("msg").textContent = text; $("msg").className = "msg " + type; };
 
-  if (qs("error") === "profile") say("Your account isn't fully set up yet — please contact the label.");
+  if (qs("error") === "profile") say("Your account isn't fully set up yet — please contact the label." + (qs("why") ? ` (Details: ${qs("why")})` : ""));
 
   async function goToPortal(userId) {
     const next = safeNext(qs("next"));

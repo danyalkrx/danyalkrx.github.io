@@ -8,6 +8,11 @@
 
   const cfg = window.TC_CONFIG || {};
   const publicKey = cfg.SUPABASE_PUBLISHABLE_KEY || cfg.SUPABASE_ANON_KEY; // publishable key (new) or legacy anon key
+  // Keep only "https://<project>.supabase.co" — a pasted "/rest/v1/" or trailing slash breaks every request
+  if (cfg.SUPABASE_URL) {
+    const m = String(cfg.SUPABASE_URL).trim().match(/^https?:\/\/[^/]+/);
+    if (m) cfg.SUPABASE_URL = m[0];
+  }
   const configured = !!(cfg.SUPABASE_URL && publicKey && !cfg.SUPABASE_URL.includes("YOUR-PROJECT"));
 
   if (!window.supabase || !window.supabase.createClient) {
@@ -164,7 +169,8 @@
     if (error || !profile) {
       console.error(error);
       await sb.auth.signOut();
-      location.replace("logintcmg.html?error=profile");
+      const why = error ? `${error.code || ""} ${error.message || ""}`.trim() : "no profile row for this account";
+      location.replace("logintcmg.html?error=profile&why=" + encodeURIComponent(why.slice(0, 200)));
       return never();
     }
     if (opts.admin && profile.role !== "admin") {
