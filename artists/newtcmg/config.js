@@ -6,7 +6,7 @@
    row-level security rules in supabase/schema.sql.)
 ========================================================= */
 window.TC_CONFIG = {
-  SUPABASE_URL: "https://pjgwugrhyghmyntzrfzb.supabase.co/rest/v1/",
+  SUPABASE_URL: "https://pjgwugrhyghmyntzrfzb.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_3E9o-wjhz1UF_Yolgp4d5Q_i-ZSUJgu",
 
   CURRENCY: "USD",            // currency earnings are reported in
