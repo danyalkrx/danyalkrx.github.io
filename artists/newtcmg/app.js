@@ -7,14 +7,15 @@
   "use strict";
 
   const cfg = window.TC_CONFIG || {};
-  const configured = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes("YOUR-PROJECT"));
+  const publicKey = cfg.SUPABASE_PUBLISHABLE_KEY || cfg.SUPABASE_ANON_KEY; // publishable key (new) or legacy anon key
+  const configured = !!(cfg.SUPABASE_URL && publicKey && !cfg.SUPABASE_URL.includes("YOUR-PROJECT"));
 
   if (!window.supabase || !window.supabase.createClient) {
     console.error("supabase-js did not load — check the <script> tag order.");
   }
   const sb = window.supabase.createClient(
     configured ? cfg.SUPABASE_URL : "https://not-configured.invalid",
-    configured ? cfg.SUPABASE_ANON_KEY : "not-configured"
+    configured ? publicKey : "not-configured"
   );
 
   /* ---------------- helpers ---------------- */
