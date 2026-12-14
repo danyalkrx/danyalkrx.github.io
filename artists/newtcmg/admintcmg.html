@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex">
+<title>Triple Crown — Label Admin</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/artists/logo.png">
+<link rel="stylesheet" href="/artists/portal.css">
+</head>
+
+<body>
+
+<div class="background-glow"></div>
+<button class="mobile-toggle" id="mobileToggle" aria-label="Open menu">☰</button>
+<div class="overlay" id="overlay"></div>
+<div id="sidebar-container"></div>
+
+<main class="main" id="main">
+
+  <div class="topbar">
+    <div class="page-title">
+      <h2>Label Admin</h2>
+      <p>Applications · Releases · Reporting · Payouts</p>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="applications">Applications <span class="count" id="cnt-applications"></span></button>
+    <button class="tab" data-tab="releases">Releases <span class="count" id="cnt-releases"></span></button>
+    <button class="tab" data-tab="import">Import Stats</button>
+    <button class="tab" data-tab="artists">Artists</button>
+    <button class="tab" data-tab="payouts">Payouts <span class="count" id="cnt-payouts"></span></button>
+  </div>
+
+  <!-- APPLICATIONS -->
+  <section class="card" data-panel="applications">
+    <div class="topbar" style="margin-bottom:0">
+      <div class="chart-title"><h3>Distribution Applications</h3><p>From the public Apply page</p></div>
+      <select id="appFilter" class="btn btn-sm">
+        <option value="new">New</option><option value="contacted">Contacted</option>
+        <option value="invited">Invited</option><option value="declined">Declined</option><option value="all">All</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Received</th><th>Artist</th><th>Contact</th><th>Links / Message</th><th>Status</th><th></th></tr></thead>
+        <tbody id="appRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- RELEASES -->
+  <section class="card" data-panel="releases" hidden>
+    <div class="topbar" style="margin-bottom:20px">
+      <div class="chart-title"><h3>Release Queue</h3><p>Review, deliver, and publish smart links</p></div>
+      <select id="relFilter" class="btn btn-sm">
+        <option value="open">Needs action</option>
+        <option value="submitted">Submitted</option><option value="in_review">In review</option>
+        <option value="approved">Approved</option><option value="live">Live</option>
+        <option value="rejected">Needs changes</option><option value="takedown">Taken down</option>
+        <option value="all">All</option>
+      </select>
+    </div>
+    <div id="relList"></div>
+  </section>
+
+  <!-- IMPORT -->
+  <section class="form-card" data-panel="import" hidden>
+    <div class="form-grid">
+      <div class="form-section-title">Import Streaming Report (CSV)</div>
+      <div class="field">
+        <label for="impArtist">Artist <span class="req">*</span></label>
+        <select id="impArtist"></select>
+      </div>
+      <div class="field">
+        <label for="impRelease">Release</label>
+        <select id="impRelease"><option value="">— Match by UPC/ISRC column, or leave catalog-wide —</option></select>
+      </div>
+      <div class="field">
+        <label for="impPlatform">Platform</label>
+        <input id="impPlatform" type="text" value="All">
+        <span class="hint">Used for rows without a <code>platform</code> column (e.g. "Spotify").</span>
+      </div>
+      <div class="field">
+        <label for="impRate">Artist Share (%)</label>
+        <input id="impRate" type="number" min="0" max="100" step="0.01">
+        <span class="hint">Artist earnings = revenue column × this share. Defaults to the artist's royalty rate.</span>
+      </div>
+      <div class="field full">
+        <label for="impFile">CSV File <span class="req">*</span></label>
+        <input id="impFile" type="file" accept=".csv,text/csv">
+        <span class="hint">Required columns: <code>date</code> (YYYY-MM-DD or YYYY-MM), <code>streams</code>.
+          Optional: <code>platform</code>, <code>revenue</code> (gross, in the site currency), <code>upc</code>, <code>isrc</code>.</span>
+      </div>
+      <label class="check full">
+        <input type="checkbox" id="impReplace" checked>
+        <span>Replace this artist's existing stats for the same platforms and date range (prevents double-counting a re-imported report).</span>
+      </label>
+    </div>
+    <div id="impPreview" style="margin-top:24px"></div>
+    <div class="submit-wrap">
+      <span class="progress-text" id="impProgress"></span>
+      <button type="button" class="btn" id="impPreviewBtn">Preview</button>
+      <button type="button" class="btn btn-primary" id="impRunBtn" disabled>Import</button>
+    </div>
+  </section>
+
+  <!-- ARTISTS -->
+  <section class="card" data-panel="artists" hidden>
+    <div class="chart-title"><h3>Artists &amp; Accounts</h3>
+      <p>Invite new artists from an application, or from Supabase → Authentication → Invite user</p></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Artist Name</th><th>Login Email</th><th>Role</th><th class="num">Royalty %</th><th>Payout Email</th><th>Joined</th><th></th></tr></thead>
+        <tbody id="artistRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PAYOUTS -->
+  <section data-panel="payouts" hidden>
+    <div class="card">
+      <div class="topbar" style="margin-bottom:0">
+        <div class="chart-title"><h3>Payout Requests</h3><p>Send payment, then mark as paid with a reference</p></div>
+        <select id="payFilter" class="btn btn-sm">
+          <option value="requested">Requested</option><option value="paid">Paid</option>
+          <option value="cancelled">Cancelled</option><option value="all">All</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Requested</th><th>Artist</th><th>Send To</th><th class="num">Amount</th><th>Status</th><th>Reference</th><th></th></tr></thead>
+          <tbody id="payRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chart-title"><h3>Record a Payout</h3><p>For payments made without a request</p></div>
+      <div class="form-grid" style="margin-top:24px">
+        <div class="field"><label for="recArtist">Artist</label><select id="recArtist"></select></div>
+        <div class="field"><label for="recAmount">Amount</label><input id="recAmount" type="number" min="0.01" step="0.01"></div>
+        <div class="field full"><label for="recRef">Reference</label><input id="recRef" type="text" placeholder="e-Transfer ref, PayPal transaction ID…"></div>
+      </div>
+      <div class="submit-wrap"><button type="button" class="btn btn-primary" id="recBtn">Record Payout</button></div>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/artists/config.js"></script>
+<script src="/artists/app.js"></script>
+
+<script>
+(async () => {
+  const { sb, cfg, esc, money, fullNum, date, statusBadge, coverUrl, PLATFORMS, isHttpUrl, pageUrl, toast, STATUS } = TC;
+  await TC.requireAuth({ admin: true });
+  const $ = (id) => document.getElementById(id);
+
+  let artists = [];
+  const artistName = (id) => (artists.find((a) => a.id === id) || {}).artist_name || "—";
+
+  async function loadArtists() {
+    const { data, error } = await sb.from("profiles").select("*").order("artist_name");
+    if (error) { toast(error.message, "error"); return; }
+    artists = data;
+    const opts = artists.map((a) => `<option value="${a.id}">${esc(a.artist_name || a.email)}</option>`).join("");
+    $("impArtist").innerHTML = `<option value="">Select artist…</option>` + opts;
+    $("recArtist").innerHTML = `<option value="">Select artist…</option>` + opts;
+  }
+
+  /* ================= TABS ================= */
+  const loaders = {};
+  document.getElementById("tabs").addEventListener("click", (e) => {
+    const t = e.target.closest(".tab");
+    if (!t) return;
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+    document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== t.dataset.tab));
+    loaders[t.dataset.tab] && loaders[t.dataset.tab]();
+  });
+
+  /* ================= APPLICATIONS ================= */
+  loaders.applications = async function loadApplications() {
+    let q = sb.from("applications").select("*").order("created_at", { ascending: false });
+    if ($("appFilter").value !== "all") q = q.eq("status", $("appFilter").value);
+    const { data, error } = await q;
+    if (error) { toast(error.message, "error"); return; }
+    const statuses = ["new", "contacted", "invited", "declined"];
+    $("appRows").innerHTML = data.length ? data.map((a) => `
+      <tr data-id="${a.id}" data-email="${esc(a.email)}" data-name="${esc(a.artist_name)}">
+        <td>${esc(date(a.created_at))}</td>
+        <td><strong>${esc(a.artist_name)}</strong>
+          <div class="muted" style="font-size:0.75rem;margin-top:4px">${esc([a.location, a.genre, a.catalog_size].filter(Boolean).join(" · "))}</div></td>
+        <td>${esc(a.contact_name)}<br><a href="mailto:${encodeURIComponent(a.email)}">${esc(a.email)}</a></td>
+        <td style="max-width:360px;white-space:pre-wrap;font-size:0.8rem">${esc(a.links || "")}${a.message ? `\n\n<span class="muted">${esc(a.message)}</span>` : ""}</td>
+        <td><select class="app-status">${statuses.map((s) => `<option value="${s}" ${s === a.status ? "selected" : ""}>${STATUS[s][0]}</option>`).join("")}</select></td>
+        <td><button class="btn btn-sm btn-primary" data-invite ${a.status === "invited" ? "disabled" : ""}>Invite</button></td>
+      </tr>`).join("") : `<tr><td colspan="6" class="muted">No applications here.</td></tr>`;
+  };
+  $("appFilter").addEventListener("change", loaders.applications);
+
+  $("appRows").addEventListener("change", async (e) => {
+    if (!e.target.classList.contains("app-status")) return;
+    const id = e.target.closest("tr").dataset.id;
+    const { error } = await sb.from("applications").update({ status: e.target.value }).eq("id", id);
+    error ? toast(error.message, "error") : toast("Status updated");
+    refreshCounts();
+  });
+
+  $("appRows").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-invite]");
+    if (!btn) return;
+    const row = btn.closest("tr");
+    const { email, name, id } = row.dataset;
+    if (!confirm(`Send a portal invite to ${email}?`)) return;
+    btn.disabled = true;
+    const { error } = await sb.functions.invoke("invite-artist", {
+      body: { email, artist_name: name, redirect_to: pageUrl("setpassword.html") },
+    });
+    if (error) {
+      let msg = error.message;
+      try { const body = await error.context.json(); msg = body.error || msg; } catch (_) {}
+      toast(`Invite failed: ${msg}. You can also invite from Supabase → Authentication → Users → Invite.`, "error");
+      btn.disabled = false;
+      return;
+    }
+    await sb.from("applications").update({ status: "invited" }).eq("id", id);
+    toast(`Invite sent to ${email}`);
+    loaders.applications(); loadArtists(); refreshCounts();
+  });
+
+  /* ================= RELEASES ================= */
+  const relStatuses = ["submitted", "in_review", "approved", "live", "rejected", "takedown"];
+
+  loaders.releases = async function loadReleases() {
+    const f = $("relFilter").value;
+    let q = sb.from("releases").select("*, tracks(*)").order("created_at", { ascending: false });
+    if (f === "open") q = q.in("status", ["submitted", "in_review", "approved"]);
+    else if (f !== "all") q = q.eq("status", f);
+    const { data, error } = await q;
+    if (error) { toast(error.message, "error"); return; }
+    if (!artists.length) await loadArtists();
+
+    $("relList").innerHTML = data.length ? data.map((r) => {
+      const tracks = (r.tracks || []).sort((a, b) => a.position - b.position);
+      const smart = pageUrl("smartlinktcmg.html?r=" + encodeURIComponent(r.slug));
+      const m = (label, v, wide) => `<div class="${wide ? "wide" : ""}"><span>${label}</span>${esc(v || "—")}</div>`;
+      return `
+      <details class="release-admin" data-id="${r.id}">
+        <summary>
+          <img src="${esc(coverUrl(r.cover_path))}" alt="">
+          <div class="grow">
+            <strong>${esc(r.title)}</strong>
+            <div class="sub">${esc(r.primary_artist)} · ${esc(r.release_type)} · ${esc(r.release_date ? date(r.release_date) : "No date")} · account: ${esc(artistName(r.artist_id))}</div>
+          </div>
+          ${statusBadge(r.status)}
+        </summary>
+        <div class="body">
+          <div class="meta-grid">
+            ${m("Featured", r.featured_artists)}${m("Genre", r.genre)}${m("Language", r.language)}
+            ${m("Explicit", r.explicit ? "Yes" : "No")}${m("Submitted", date(r.created_at))}
+            ${m("Songwriters", r.songwriters, true)}${m("Producers", r.producers, true)}
+            ${m("© Line", r.copyright_line)}${m("℗ Line", r.phonographic_line)}
+            ${m("Notes from artist", r.notes, true)}
+            ${r.lyrics ? `<div class="wide"><span>Lyrics</span><details><summary class="muted" style="cursor:pointer">Show lyrics</summary>${esc(r.lyrics)}</details></div>` : ""}
+          </div>
+          <a class="btn btn-sm" href="${esc(coverUrl(r.cover_path))}" target="_blank" rel="noopener">Open Cover Art</a>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>#</th><th>Title</th><th>Featuring</th><th>Explicit</th><th>ISRC</th><th>Audio</th></tr></thead>
+              <tbody>${tracks.map((t) => `
+                <tr data-track="${t.id}">
+                  <td>${t.position}</td><td>${esc(t.title)}</td><td>${esc(t.featured_artists || "—")}</td>
+                  <td>${t.explicit ? "Yes" : "No"}</td>
+                  <td><input class="t-isrc" value="${esc(t.isrc || "")}" data-orig="${esc(t.isrc || "")}" placeholder="Assign ISRC" maxlength="15"></td>
+                  <td>${t.audio_path ? `<button class="btn btn-sm" data-audio="${esc(t.audio_path)}">Download</button>` : "—"}</td>
+                </tr>`).join("") || `<tr><td colspan="6" class="muted">No tracks</td></tr>`}</tbody>
+            </table>
+          </div>
+
+          <div class="form-grid" style="margin-top:24px">
+            <div class="field"><label>Status</label>
+              <select class="r-status">${relStatuses.map((s) => `<option value="${s}" ${s === r.status ? "selected" : ""}>${STATUS[s][0]}</option>`).join("")}</select></div>
+            <div class="field"><label>UPC</label><input class="r-upc" value="${esc(r.upc || "")}" placeholder="Assign UPC"></div>
+            <div class="field full"><label>Note to Artist</label>
+              <textarea class="r-note" style="min-height:80px" placeholder="Shown to the artist (e.g. what needs fixing)">${esc(r.admin_note || "")}</textarea></div>
+            <div class="form-section-title">Smart Link Destinations</div>
+            ${PLATFORMS.map((p) => `<div class="field"><label>${esc(p.name)}</label>
+              <input class="r-link" data-key="${p.key}" type="url" value="${esc((r.links || {})[p.key] || "")}" placeholder="https://"></div>`).join("")}
+            <div class="full hint muted">Smart link (public once status is Live):
+              <a href="${esc(smart)}" target="_blank" rel="noopener">${esc(smart)}</a></div>
+          </div>
+          <div class="submit-wrap"><button class="btn btn-primary" data-save>Save Release</button></div>
+        </div>
+      </details>`;
+    }).join("") : `<div class="empty"><strong>Nothing here</strong>No releases match this filter.</div>`;
+  };
+  $("relFilter").addEventListener("change", loaders.releases);
+
+  $("relList").addEventListener("click", async (e) => {
+    const audio = e.target.closest("[data-audio]");
+    if (audio) {
+      e.preventDefault();
+      const { data, error } = await sb.storage.from("audio").createSignedUrl(audio.dataset.audio, 3600, { download: true });
+      if (error) { toast(error.message, "error"); return; }
+      window.open(data.signedUrl, "_blank", "noopener");
+      return;
+    }
+    const save = e.target.closest("[data-save]");
+    if (!save) return;
+    const box = save.closest("details");
+    const id = box.dataset.id;
+    const links = {};
+    for (const input of box.querySelectorAll(".r-link")) {
+      const v = input.value.trim();
+      if (!v) continue;
+      if (!isHttpUrl(v)) { toast(`${input.dataset.key}: must be a full https:// link`, "error"); input.focus(); return; }
+      links[input.dataset.key] = v;
+    }
+    const status = box.querySelector(".r-status").value;
+    if (status === "live" && !Object.keys(links).length && !confirm("This release has no store links yet — its smart link page will be empty. Mark live anyway?")) return;
+
+    save.disabled = true;
+    const { error } = await sb.from("releases").update({
+      status,
+      upc: box.querySelector(".r-upc").value.trim() || null,
+      admin_note: box.querySelector(".r-note").value.trim() || null,
+      links,
+    }).eq("id", id);
+    if (error) { toast(error.message, "error"); save.disabled = false; return; }
+
+    for (const inp of box.querySelectorAll(".t-isrc")) {
+      const v = inp.value.trim().replace(/-/g, "").toUpperCase();
+      if (v === inp.dataset.orig) continue;
+      const { error: tErr } = await sb.from("tracks").update({ isrc: v || null }).eq("id", inp.closest("tr").dataset.track);
+      if (tErr) toast("ISRC: " + tErr.message, "error");
+    }
+    toast("Release saved");
+    save.disabled = false;
+    loaders.releases(); refreshCounts();
+  });
+
+  /* ================= IMPORT ================= */
+  let parsed = null;
+  let artistReleases = [];
+
+  $("impArtist").addEventListener("change", async () => {
+    const id = $("impArtist").value;
+    parsed = null; $("impRunBtn").disabled = true; $("impPreview").innerHTML = "";
+    const a = artists.find((x) => x.id === id);
+    $("impRate").value = a ? (Number(a.royalty_rate ?? cfg.DEFAULT_ROYALTY_RATE ?? 0.85) * 100).toFixed(2) : "";
+    if (!id) { $("impRelease").innerHTML = `<option value="">—</option>`; return; }
+    const { data } = await sb.from("releases").select("id,title,upc,tracks(isrc)").eq("artist_id", id).order("created_at", { ascending: false });
+    artistReleases = data || [];
+    $("impRelease").innerHTML = `<option value="">— Match by UPC/ISRC column, or leave catalog-wide —</option>` +
+      artistReleases.map((r) => `<option value="${r.id}">${esc(r.title)}</option>`).join("");
+  });
+
+  const cleanNum = (v) => {
+    const n = Number(String(v ?? "").replace(/[$,\s]/g, ""));
+    return Number.isFinite(n) ? n : NaN;
+  };
+  const parseDay = (v) => {
+    const s = String(v || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (/^\d{4}-\d{2}$/.test(s)) return s + "-01";
+    return null;
+  };
+
+  $("impPreviewBtn").addEventListener("click", () => {
+    const artistId = $("impArtist").value;
+    const file = $("impFile").files[0];
+    const rate = Number($("impRate").value) / 100;
+    if (!artistId) return toast("Choose an artist", "error");
+    if (!file) return toast("Choose a CSV file", "error");
+    if (!(rate >= 0 && rate <= 1)) return toast("Artist share must be between 0 and 100", "error");
+
+    Papa.parse(file, {
+      header: true, skipEmptyLines: true,
+      transformHeader: (h) => h.trim().toLowerCase(),
+      complete: (res) => {
+        const cols = res.meta.fields || [];
+        if (!cols.includes("date") || !cols.includes("streams")) {
+          $("impPreview").innerHTML = `<div class="notice error">The CSV needs <b>date</b> and <b>streams</b> columns. Found: ${esc(cols.join(", "))}</div>`;
+          return;
+        }
+        const byUpc = {}, byIsrc = {};
+        artistReleases.forEach((r) => {
+          if (r.upc) byUpc[r.upc.trim()] = r.id;
+          (r.tracks || []).forEach((t) => { if (t.isrc) byIsrc[t.isrc.toUpperCase()] = r.id; });
+        });
+        const defaultRelease = $("impRelease").value || null;
+        const defaultPlatform = $("impPlatform").value.trim() || "All";
+
+        const rows = []; let skipped = 0;
+        for (const r of res.data) {
+          const d = parseDay(r.date);
+          const streams = cleanNum(r.streams);
+          const gross = r.revenue !== undefined && r.revenue !== "" ? cleanNum(r.revenue) : 0;
+          if (!d || !Number.isFinite(streams) || !Number.isFinite(gross)) { skipped++; continue; }
+          const release =
+            (r.upc && byUpc[String(r.upc).trim()]) ||
+            (r.isrc && byIsrc[String(r.isrc).trim().toUpperCase()]) ||
+            defaultRelease;
+          rows.push({
+            artist_id: artistId,
+            release_id: release,
+            date: d,
+            platform: (r.platform || r.store || r.dsp || defaultPlatform).toString().trim().slice(0, 60) || defaultPlatform,
+            streams: Math.round(streams),
+            gross_revenue: Number(gross.toFixed(6)),
+            revenue: Number((gross * rate).toFixed(6)),
+          });
+        }
+        if (!rows.length) {
+          $("impPreview").innerHTML = `<div class="notice error">No valid rows found (${skipped} skipped). Dates must be YYYY-MM-DD or YYYY-MM.</div>`;
+          return;
+        }
+        const dates = rows.map((r) => r.date).sort();
+        const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+        const platforms = [...new Set(rows.map((r) => r.platform))];
+        const matched = rows.filter((r) => r.release_id).length;
+        parsed = { rows, from: dates[0], to: dates[dates.length - 1], platforms, artistId };
+
+        $("impPreview").innerHTML = `
+          <div class="meta-grid">
+            <div><span>Rows</span>${fullNum(rows.length)}${skipped ? ` <span class="muted">(${skipped} skipped)</span>` : ""}</div>
+            <div><span>Date range</span>${esc(date(parsed.from))} – ${esc(date(parsed.to))}</div>
+            <div><span>Platforms</span>${esc(platforms.join(", "))}</div>
+            <div><span>Matched to a release</span>${fullNum(matched)} of ${fullNum(rows.length)}</div>
+            <div><span>Total streams</span>${fullNum(sum("streams"))}</div>
+            <div><span>Gross revenue</span>${money(sum("gross_revenue"))}</div>
+            <div><span>Artist share</span>${money(sum("revenue"))} (${(rate * 100).toFixed(2)}%)</div>
+            <div><span>Artist</span>${esc(artistName(artistId))}</div>
+          </div>`;
+        $("impRunBtn").disabled = false;
+      },
+      error: (err) => toast("Couldn't read CSV: " + err.message, "error"),
+    });
+  });
+
+  $("impRunBtn").addEventListener("click", async () => {
+    if (!parsed) return;
+    const btn = $("impRunBtn"); btn.disabled = true;
+    const prog = $("impProgress");
+    try {
+      if ($("impReplace").checked) {
+        prog.textContent = "Removing overlapping rows…";
+        const { error } = await sb.from("stats").delete()
+          .eq("artist_id", parsed.artistId).gte("date", parsed.from).lte("date", parsed.to).in("platform", parsed.platforms);
+        if (error) throw error;
+      }
+      for (let i = 0; i < parsed.rows.length; i += 500) {
+        prog.textContent = `Importing ${Math.min(i + 500, parsed.rows.length)} / ${parsed.rows.length}…`;
+        const { error } = await sb.from("stats").insert(parsed.rows.slice(i, i + 500));
+        if (error) throw error;
+      }
+      prog.textContent = "";
+      toast(`Imported ${parsed.rows.length} rows for ${artistName(parsed.artistId)}`);
+      parsed = null; $("impFile").value = ""; $("impPreview").innerHTML = "";
+    } catch (err) {
+      prog.textContent = "";
+      toast("Import failed: " + err.message, "error");
+      btn.disabled = false;
+    }
+  });
+
+  /* ================= ARTISTS ================= */
+  loaders.artists = async function () {
+    await loadArtists();
+    $("artistRows").innerHTML = artists.map((a) => `
+      <tr data-id="${a.id}">
+        <td><input class="a-name" value="${esc(a.artist_name || "")}"></td>
+        <td>${esc(a.email || "")}</td>
+        <td>${a.role === "admin" ? `<span class="badge" style="--c:#9bb2ff">Admin</span>` : "Artist"}</td>
+        <td class="num" style="width:110px"><input class="a-rate" type="number" min="0" max="100" step="0.01" value="${(Number(a.royalty_rate) * 100).toFixed(2)}"></td>
+        <td>${esc(a.payout_email || "—")}</td>
+        <td>${esc(date(a.created_at))}</td>
+        <td><button class="btn btn-sm" data-save-artist>Save</button></td>
+      </tr>`).join("") || `<tr><td colspan="7" class="muted">No accounts yet.</td></tr>`;
+  };
+  $("artistRows").addEventListener("click", async (e) => {
+    if (!e.target.closest("[data-save-artist]")) return;
+    const row = e.target.closest("tr");
+    const rate = Number(row.querySelector(".a-rate").value) / 100;
+    if (!(rate >= 0 && rate <= 1)) return toast("Royalty must be 0–100%", "error");
+    const { error } = await sb.from("profiles").update({
+      artist_name: row.querySelector(".a-name").value.trim() || null,
+      royalty_rate: rate,
+    }).eq("id", row.dataset.id);
+    error ? toast(error.message, "error") : toast("Artist saved");
+  });
+
+  /* ================= PAYOUTS ================= */
+  loaders.payouts = async function () {
+    if (!artists.length) await loadArtists();
+    let q = sb.from("payouts").select("*").order("requested_at", { ascending: false });
+    if ($("payFilter").value !== "all") q = q.eq("status", $("payFilter").value);
+    const { data, error } = await q;
+    if (error) { toast(error.message, "error"); return; }
+    $("payRows").innerHTML = data.length ? data.map((p) => {
+      const a = artists.find((x) => x.id === p.artist_id) || {};
+      return `
+      <tr data-id="${p.id}">
+        <td>${esc(date(p.requested_at))}</td>
+        <td>${esc(a.artist_name || "—")}</td>
+        <td>${esc(a.payout_email || (p.method || "").replace(/^email:/, "") || "—")}</td>
+        <td class="num">${money(p.amount)}</td>
+        <td>${statusBadge(p.status)}${p.paid_at ? `<div class="muted" style="font-size:0.72rem;margin-top:4px">${esc(date(p.paid_at))}</div>` : ""}</td>
+        <td><input class="p-ref" value="${esc(p.reference || "")}" placeholder="Payment reference"></td>
+        <td style="white-space:nowrap">${p.status === "requested"
+          ? `<button class="btn btn-sm btn-primary" data-pay="paid">Mark Paid</button> <button class="btn btn-sm btn-danger" data-pay="cancelled">Cancel</button>`
+          : ""}</td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="7" class="muted">No payouts here.</td></tr>`;
+  };
+  $("payFilter").addEventListener("change", loaders.payouts);
+
+  $("payRows").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-pay]");
+    if (!btn) return;
+    const row = btn.closest("tr");
+    const status = btn.dataset.pay;
+    const reference = row.querySelector(".p-ref").value.trim() || null;
+    if (status === "paid" && !reference && !confirm("Mark as paid without a payment reference?")) return;
+    const { error } = await sb.from("payouts").update({
+      status, reference, paid_at: status === "paid" ? new Date().toISOString() : null,
+    }).eq("id", row.dataset.id);
+    error ? toast(error.message, "error") : toast(status === "paid" ? "Marked paid" : "Request cancelled");
+    loaders.payouts(); refreshCounts();
+  });
+
+  $("recBtn").addEventListener("click", async () => {
+    const artist_id = $("recArtist").value, amount = Number($("recAmount").value);
+    if (!artist_id || !(amount > 0)) return toast("Choose an artist and amount", "error");
+    const { error } = await sb.from("payouts").insert({
+      artist_id, amount: Math.round(amount * 100) / 100, status: "paid", method: "manual",
+      reference: $("recRef").value.trim() || null, paid_at: new Date().toISOString(),
+    });
+    if (error) return toast(error.message, "error");
+    toast("Payout recorded");
+    $("recAmount").value = ""; $("recRef").value = "";
+    loaders.payouts();
+  });
+
+  /* ================= COUNTS ================= */
+  async function refreshCounts() {
+    const count = (table, col, vals) => sb.from(table).select("id", { count: "exact", head: true }).in(col, vals);
+    const [a, r, p] = await Promise.all([
+      count("applications", "status", ["new"]),
+      count("releases", "status", ["submitted", "in_review", "approved"]),
+      count("payouts", "status", ["requested"]),
+    ]);
+    $("cnt-applications").textContent = a.count ? `(${a.count})` : "";
+    $("cnt-releases").textContent = r.count ? `(${r.count})` : "";
+    $("cnt-payouts").textContent = p.count ? `(${p.count})` : "";
+  }
+
+  await loadArtists();
+  loaders.applications();
+  refreshCounts();
+})();
+</script>
+
+</body>
+</html>

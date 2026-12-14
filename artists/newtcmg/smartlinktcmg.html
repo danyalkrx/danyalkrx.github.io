@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>Triple Crown Smart Link</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<link rel="icon" type="image/png" href="/artists/logo.png">
+
+<meta property="og:title" content="Triple Crown Media Group">
+<meta property="og:description" content="Stream on all platforms.">
+<meta property="og:image" content="/artists/logo.png">
+<meta property="og:type" content="music.song">
+
+<style>
+
+/* RESET + MOBILE FIX */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  color: rgba(255,255,255,0.94);
+  overflow-x: hidden;
+  background: #040404;
+}
+
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* FIXED BACKGROUND LAYER (NO OVERFLOW) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(90,90,255,0.12), transparent 35%),
+    radial-gradient(circle at bottom right, rgba(255,255,255,0.06), transparent 45%),
+    url("https://grainy-gradients.vercel.app/noise.svg");
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: -3;
+}
+
+/* MAIN GLOW */
+.background-glow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -2;
+  pointer-events: none;
+
+  background:
+    radial-gradient(circle at 50% 20%, rgba(255,255,255,0.05), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(80,110,255,0.10), transparent 55%);
+
+  filter: blur(50px);
+  transform: scale(1.15); /* KEY FIX: prevents edge clipping WITHOUT overflow */
+}
+
+/* HEADER */
+header {
+  position: fixed;
+  width: 100%;
+  top: 0;
+  z-index: 1000;
+  backdrop-filter: blur(14px);
+  background: rgba(5,4,4,0.82);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  color: white;
+}
+
+.brand img {
+  width: 70px;
+  opacity: 0.95;
+}
+
+.brand-text h1 {
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
+.brand-text p {
+  font-size: 0.65rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.45;
+  margin-top: 4px;
+}
+
+.home-btn {
+  text-decoration: none;
+  color: white;
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  transition: 0.25s ease;
+  font-weight: 700;
+}
+
+.home-btn:hover {
+  background: white;
+  color: black;
+}
+
+/* HERO */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 140px 0 80px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 520px 1fr;
+  gap: 90px;
+  align-items: center;
+}
+
+/* COVER */
+.cover-wrapper {
+  position: relative;
+}
+
+.cover-glow {
+  position: absolute;
+  inset: -80px;
+  background: radial-gradient(circle, rgba(255,255,255,0.12), transparent 70%);
+  filter: blur(70px);
+  z-index: -1;
+}
+
+.cover-art {
+  width: 100%;
+  border-radius: 32px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow:
+    0 20px 60px rgba(0,0,0,0.65),
+    0 0 0 1px rgba(255,255,255,0.02);
+}
+
+.cover-art img {
+  width: 100%;
+  display: block;
+}
+
+/* INFO */
+.artist {
+  font-size: 1rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  opacity: 0.5;
+  margin-bottom: 18px;
+  font-weight: 700;
+}
+
+.title {
+  font-size: clamp(4rem, 9vw, 7rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  margin-bottom: 26px;
+  color: rgba(245,245,245,0.92);
+}
+
+.description {
+  max-width: 620px;
+  line-height: 1.9;
+  font-size: 1.05rem;
+  color: rgba(255,255,255,0.62);
+  margin-bottom: 42px;
+}
+
+/* PLATFORMS */
+.platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px,1fr));
+  gap: 18px;
+  max-width: 520px;
+}
+
+.platform-btn {
+  text-decoration: none;
+  color: white;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+  padding: 18px 22px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: 0.25s ease;
+  backdrop-filter: blur(10px);
+}
+
+.platform-btn:hover {
+  transform: translateY(-4px);
+  background: white;
+  color: black;
+}
+
+.platform-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.platform-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.platform-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.platform-name strong {
+  font-size: 0.9rem;
+}
+
+.platform-name span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  opacity: 0.55;
+  margin-top: 3px;
+}
+
+.arrow {
+  font-size: 1rem;
+  opacity: 0.5;
+}
+
+/* FOOTER */
+footer {
+  padding: 34px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  text-align: center;
+  color: rgba(255,255,255,0.38);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+
+/* MOBILE */
+@media (max-width: 980px) {
+
+  header {
+    display: none;
+  }
+
+  /* IMPORTANT: kill desktop container behavior on mobile */
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .hero {
+    padding: 40px 0 70px;
+    min-height: auto;
+  }
+
+  /* FORCE TRUE CENTERING SYSTEM */
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 42px;
+
+    justify-items: center;
+    align-items: center;
+
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* REMOVE GRID SIDE INFLUENCE COMPLETELY */
+  .hero-grid > div {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* COVER CENTER FIX */
+  .cover-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .cover-art {
+    width: min(92vw, 420px);
+    margin: 0 auto;
+  }
+
+  /* TEXT */
+  .artist,
+  .title,
+  .description {
+    text-align: center;
+  }
+
+  .description {
+    max-width: 92%;
+  }
+
+  /* BUTTON WRAPPER */
+  .platforms {
+    width: min(92vw, 420px);
+    margin: 0 auto;
+    grid-template-columns: 1fr;
+  }
+
+  .platform-btn {
+    width: 100%;
+  }
+}
+
+
+/* STATES */
+.loading, .not-found { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 16px; padding: 140px 20px 60px; }
+.not-found h2 { font-size: 2.4rem; font-weight: 900; text-transform: uppercase; }
+.not-found p { color: rgba(255,255,255,0.55); }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.12); border-top-color: white; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.share-btn {
+  margin-top: 22px; background: none; border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.7);
+  padding: 12px 20px; border-radius: 999px; font: 700 0.68rem 'Inter', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
+}
+.share-btn:hover { background: white; color: black; }
+[hidden] { display: none !important; }
+</style>
+</head>
+
+<body>
+
+<div class="background-glow"></div>
+
+<div id="header-placeholder"></div>
+
+<div class="loading" id="loading"><div class="spinner"></div></div>
+
+<div class="not-found" id="notFound" hidden>
+  <h2>Release Not Found</h2>
+  <p>This link may be wrong, or the release isn't out yet.</p>
+</div>
+
+<section class="hero" id="hero" hidden>
+  <div class="container hero-grid">
+
+    <div class="cover-wrapper">
+      <div class="cover-glow"></div>
+      <div class="cover-art">
+        <img id="cover" src="/artists/logo-transparent.png" alt="">
+      </div>
+    </div>
+
+    <div>
+      <div class="artist" id="artist"></div>
+      <h1 class="title" id="title"></h1>
+      <p class="description" id="description"></p>
+      <div class="platforms" id="platforms"></div>
+      <button class="share-btn" id="shareBtn" type="button">Share</button>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  © 2026 Triple Crown Media Group
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/artists/config.js"></script>
+<script src="/artists/app.js"></script>
+
+<script>
+(async () => {
+  const { sb, esc, coverUrl, PLATFORMS, isHttpUrl, configured } = TC;
+  const $ = (id) => document.getElementById(id);
+  const notFound = () => { $("loading").hidden = true; $("notFound").hidden = false; };
+
+  const slug = TC.qs("r");
+  if (!slug || !configured) return notFound();
+
+  const { data: r, error } = await sb.from("public_releases").select("*").eq("slug", slug).maybeSingle();
+  if (error || !r) return notFound();
+
+  const artistLine = r.primary_artist + (r.featured_artists ? ` feat. ${r.featured_artists}` : "");
+  document.title = `${r.title} — ${r.primary_artist} | Triple Crown Smart Link`;
+  $("artist").textContent = artistLine;
+  $("title").textContent = r.title;
+  $("description").textContent = `Stream “${r.title}” now on all major platforms.`;
+  $("cover").src = coverUrl(r.cover_path);
+  $("cover").alt = `${r.title} cover art`;
+
+  const links = r.links || {};
+  const available = PLATFORMS.filter((p) => isHttpUrl(links[p.key]));
+  $("platforms").innerHTML = available.length ? available.map((p) => `
+    <a class="platform-btn" href="${esc(links[p.key])}" target="_blank" rel="noopener" data-platform="${p.key}">
+      <div class="platform-left">
+        <div class="platform-icon">${esc(p.icon)}</div>
+        <div class="platform-name"><strong>${esc(p.name)}</strong><span>${esc(p.cta)}</span></div>
+      </div>
+      <div class="arrow">↗</div>
+    </a>`).join("") : `<p class="description">Streaming links are coming soon.</p>`;
+
+  // Click tracking (fire-and-forget; the store opens in a new tab)
+  $("platforms").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-platform]");
+    if (!a) return;
+    sb.from("link_clicks").insert({
+      release_id: r.id,
+      platform: a.dataset.platform,
+      referrer: (document.referrer || "").slice(0, 500) || null,
+    }).then(({ error }) => error && console.warn(error.message));
+  });
+
+  $("shareBtn").addEventListener("click", async () => {
+    const data = { title: `${r.title} — ${r.primary_artist}`, url: location.href };
+    if (navigator.share) { try { await navigator.share(data); } catch (_) {} return; }
+    try { await navigator.clipboard.writeText(location.href); TC.toast("Link copied"); }
+    catch (_) { prompt("Copy this link:", location.href); }
+  });
+
+  $("loading").hidden = true;
+  $("hero").hidden = false;
+})();
+</script>
+
+</body>
+</html>

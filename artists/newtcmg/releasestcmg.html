@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex">
+<title>Triple Crown — Releases</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/artists/logo.png">
+<link rel="stylesheet" href="/artists/portal.css">
+</head>
+
+<body>
+
+<div class="background-glow"></div>
+<button class="mobile-toggle" id="mobileToggle" aria-label="Open menu">☰</button>
+<div class="overlay" id="overlay"></div>
+<div id="sidebar-container"></div>
+
+<main class="main" id="main">
+
+  <div class="topbar">
+    <div class="page-title">
+      <h2>Releases</h2>
+      <p id="subtitle">Your full catalog</p>
+    </div>
+    <a class="btn btn-primary" href="newrelease.html">+ New Release</a>
+  </div>
+
+  <section class="release-grid" id="grid"></section>
+
+  <div class="card" id="empty" hidden>
+    <div class="empty">
+      <strong>No releases yet</strong>
+      Submit your first single, EP or album. The label reviews every submission before it goes to stores.
+      <br><a class="btn btn-primary" href="newrelease.html">+ New Release</a>
+    </div>
+  </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/artists/config.js"></script>
+<script src="/artists/app.js"></script>
+
+<script>
+(async () => {
+  const { sb, esc, coverUrl, statusBadge, toDate, date, pageUrl, toast } = TC;
+  const { profile } = await TC.requireAuth();
+
+  if (TC.qs("submitted")) {
+    toast("Release submitted — the label will review it shortly.");
+    history.replaceState(null, "", location.pathname);
+  }
+
+  const [{ data: releases, error }, { data: clicks }] = await Promise.all([
+    sb.from("releases").select("*").eq("artist_id", profile.id).order("created_at", { ascending: false }),
+    sb.rpc("release_click_counts"),
+  ]);
+  if (error) { toast("Couldn't load releases: " + error.message, "error"); return; }
+
+  const clickMap = Object.fromEntries((clicks || []).map((c) => [c.release_id, c.clicks]));
+  const live = releases.filter((r) => r.status === "live").length;
+  document.getElementById("subtitle").textContent =
+    `${releases.length} release${releases.length === 1 ? "" : "s"} · ${live} live`;
+
+  if (!releases.length) { document.getElementById("empty").hidden = false; return; }
+
+  document.getElementById("grid").innerHTML = releases.map((r) => {
+    const link = pageUrl("smartlinktcmg.html?r=" + encodeURIComponent(r.slug));
+    const year = r.release_date ? toDate(r.release_date).getFullYear() : "TBA";
+    const smart = r.status === "live" ? `
+      <div class="smart-links">
+        <a href="${esc(link)}" target="_blank" rel="noopener">Smart Link</a>
+        <button type="button" data-copy="${esc(link)}">Copy</button>
+      </div>` : "";
+    const note = r.admin_note && ["rejected", "in_review", "approved"].includes(r.status)
+      ? `<div class="note">${esc(r.admin_note)}</div>` : "";
+    const clickLine = r.status === "live" ? `<div class="clicks">${clickMap[r.id] || 0} smart link clicks</div>` : "";
+    const when = r.release_date ? `Release date ${date(r.release_date)}` : "";
+
+    return `
+      <div class="release">
+        <img src="${esc(coverUrl(r.cover_path))}" alt="${esc(r.title)} cover art" loading="lazy">
+        <div class="overlay-blur">
+          <div class="overlay-info">
+            <span>${esc(r.primary_artist)}</span>
+            <div class="right-meta"><span>${esc(year)}</span>${smart}</div>
+          </div>
+        </div>
+        <div class="info">
+          <strong>${esc(r.title)}</strong>
+          <div class="meta"><span class="type">${esc(r.release_type)}</span>${statusBadge(r.status)}</div>
+          ${when ? `<div class="clicks">${esc(when)}</div>` : ""}
+          ${clickLine}
+          ${note}
+        </div>
+      </div>`;
+  }).join("");
+
+  document.getElementById("grid").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    try { await navigator.clipboard.writeText(btn.dataset.copy); toast("Smart link copied"); }
+    catch { prompt("Copy this link:", btn.dataset.copy); }
+  });
+})();
+</script>
+
+</body>
+</html>

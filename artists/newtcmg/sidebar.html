@@ -1,0 +1,123 @@
+<!-- sidebar.html — loaded into #sidebar-container by /artists/app.js -->
+<style>
+.sidebar{
+  position:fixed; left:0; top:0;
+  width:270px; height:100vh;
+  border-right:1px solid rgba(255,255,255,0.06);
+  background:rgba(7,7,7,0.75);
+  backdrop-filter:blur(20px);
+  padding:28px 18px;
+  display:flex; flex-direction:column;
+  z-index:100;
+  transition:0.3s ease;
+  overflow-y:auto;
+}
+.sidebar.collapsed{ width:96px; }
+
+.sidebar .brand{ display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit; }
+.sidebar .brand img{ width:56px; min-width:56px; }
+.sidebar .brand-text{ transition:0.2s ease; }
+.sidebar .brand-text h1{ font-size:0.9rem; letter-spacing:0.34em; text-transform:uppercase; font-weight:900; }
+.sidebar .brand-text p{ font-size:0.62rem; opacity:0.5; letter-spacing:0.2em; text-transform:uppercase; }
+.sidebar.collapsed .brand{ justify-content:center; }
+.sidebar.collapsed .brand-text{ opacity:0; width:0; overflow:hidden; }
+
+.sidebar .nav-links{ display:flex; flex-direction:column; gap:10px; margin-top:34px; flex:1; }
+
+.sidebar .nav-item{
+  text-decoration:none; color:rgba(255,255,255,0.72);
+  padding:15px 16px; border-radius:18px;
+  transition:0.22s ease; border:1px solid transparent;
+  font-weight:700; font-family:inherit;
+  display:flex; align-items:center; gap:16px;
+  background:none; cursor:pointer; width:100%; text-align:left;
+  overflow:hidden;
+}
+.sidebar .nav-item:hover, .sidebar .nav-item.active{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.06);
+  color:white;
+}
+.sidebar .nav-icon{ min-width:24px; display:flex; justify-content:center; }
+.sidebar .nav-label{
+  font-size:0.78rem; letter-spacing:0.14em; text-transform:uppercase;
+  white-space:nowrap; transition:0.2s ease; overflow:hidden; text-overflow:ellipsis;
+}
+.sidebar.collapsed .nav-label{ opacity:0; width:0; }
+
+.sidebar-footer{ display:flex; flex-direction:column; gap:10px; margin-top:20px; }
+.sidebar-user{
+  display:flex; align-items:center; gap:16px; padding:6px 16px;
+  font-size:0.72rem; color:rgba(255,255,255,0.45); overflow:hidden;
+}
+.sidebar-user .nav-label{ text-transform:none; letter-spacing:0.04em; font-size:0.78rem; }
+.sidebar-user .nav-icon{ color:#7dffbc; font-size:0.6rem; }
+
+.collapse-btn{
+  width:42px; height:42px; border:none; border-radius:14px;
+  background:rgba(255,255,255,0.05); color:white; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; margin-top:6px;
+}
+.collapse-btn:hover{ background:white; color:black; }
+
+.mobile-toggle{
+  display:none; position:fixed; bottom:18px; right:18px; z-index:2000;
+  width:56px; height:56px; border-radius:18px;
+  border:1px solid rgba(255,255,255,0.1);
+  background:rgba(10,10,10,0.85); backdrop-filter:blur(14px);
+  color:white; font-size:22px; cursor:pointer;
+  box-shadow:0 10px 30px rgba(0,0,0,0.4);
+}
+.overlay{
+  position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:999;
+  opacity:0; pointer-events:none; transition:0.25s ease;
+}
+
+@media (max-width:1100px){
+  .mobile-toggle{ display:flex; align-items:center; justify-content:center; }
+  .sidebar{ transform:translateX(-100%); z-index:1000; }
+  .sidebar.open{ transform:translateX(0); }
+  .sidebar.collapsed{ width:270px; }
+  .sidebar.collapsed .nav-label, .sidebar.collapsed .brand-text{ opacity:1; width:auto; }
+  .overlay.active{ opacity:1; pointer-events:auto; }
+  .collapse-btn{ display:none; }
+}
+</style>
+
+<aside class="sidebar" id="sidebar">
+
+  <a class="brand" href="dashboardtcmg.html">
+    <img src="/artists/logo-transparent.png" alt="Triple Crown">
+    <div class="brand-text">
+      <h1>Triple Crown</h1>
+      <p>Media Group</p>
+    </div>
+  </a>
+
+  <nav class="nav-links">
+    <a class="nav-item" href="dashboardtcmg.html">
+      <span class="nav-icon">⌂</span><span class="nav-label">Dashboard</span>
+    </a>
+    <a class="nav-item" href="releasestcmg.html">
+      <span class="nav-icon">♫</span><span class="nav-label">Releases</span>
+    </a>
+    <a class="nav-item" href="newrelease.html">
+      <span class="nav-icon">＋</span><span class="nav-label">New Release</span>
+    </a>
+    <a class="nav-item" href="earningstcmg.html">
+      <span class="nav-icon">$</span><span class="nav-label">Earnings</span>
+    </a>
+    <a class="nav-item" href="admintcmg.html" data-admin hidden>
+      <span class="nav-icon">⚙</span><span class="nav-label">Label Admin</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user"><span class="nav-icon">●</span><span class="nav-label" id="sidebarUser"></span></div>
+    <button class="nav-item" id="logoutBtn" type="button">
+      <span class="nav-icon">⎋</span><span class="nav-label">Log Out</span>
+    </button>
+    <button class="collapse-btn" id="collapseBtn" type="button" aria-label="Collapse sidebar">☰</button>
+  </div>
+
+</aside>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex">
+<title>Triple Crown — Artist Dashboard</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/artists/logo.png">
+<link rel="stylesheet" href="/artists/portal.css">
+</head>
+
+<body>
+
+<div class="background-glow"></div>
+<button class="mobile-toggle" id="mobileToggle" aria-label="Open menu">☰</button>
+<div class="overlay" id="overlay"></div>
+<div id="sidebar-container"></div>
+
+<main class="main" id="main">
+
+  <div class="topbar">
+    <div class="page-title">
+      <h2>Artist Dashboard</h2>
+      <p id="reportRange">Streaming &amp; Revenue Analytics</p>
+    </div>
+    <div class="profile">
+      <div class="avatar" id="avatar"></div>
+      <div class="profile-info">
+        <strong id="profileName"></strong>
+        <span>Triple Crown Artist</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="noData" class="card" hidden>
+    <div class="empty">
+      <strong>No streaming reports yet</strong>
+      Numbers appear here once a release is live and the label imports the first reports from the stores
+      (stores usually report a few days to a few weeks behind).
+      <br><a class="btn btn-primary" href="newrelease.html">+ Submit a release</a>
+    </div>
+  </div>
+
+  <div id="dataView" hidden>
+
+    <section class="stats-grid">
+      <div class="card">
+        <div class="stat-label">Streams · 30 Days</div>
+        <div class="stat-value" id="statStreams">—</div>
+        <div class="stat-change" id="statStreamsChange"></div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Earnings · 30 Days</div>
+        <div class="stat-value" id="statRevenue">—</div>
+        <div class="stat-change" id="statRevenueChange"></div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Lifetime Streams</div>
+        <div class="stat-value" id="statLifetime">—</div>
+        <div class="stat-change muted" id="statLifetimeRevenue"></div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Available Balance</div>
+        <div class="stat-value" id="statBalance">—</div>
+        <div class="stat-change muted"><a href="earningstcmg.html">View earnings →</a></div>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <div class="card">
+        <div class="chart-title">
+          <h3>Streaming Growth</h3>
+          <p id="chartRange">Last 30 days reported</p>
+        </div>
+        <div class="line-chart"><canvas id="streamChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-title">
+          <h3>Platform Earnings</h3>
+          <p>Last 30 days reported</p>
+        </div>
+        <div class="platform-table" id="platformTable"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="chart-title">
+        <h3>Top Performing Releases</h3>
+        <p>Lifetime streams &amp; earnings</p>
+      </div>
+      <div class="track-list" id="topReleases"></div>
+    </section>
+
+  </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/artists/config.js"></script>
+<script src="/artists/app.js"></script>
+
+<script>
+(async () => {
+  const { sb, esc, num, fullNum, money, date, isoDay, toDate, pctChange, coverUrl, initials, PLATFORMS } = TC;
+  const { profile } = await TC.requireAuth();
+
+  document.getElementById("profileName").textContent = profile.artist_name || profile.email;
+  const avatar = document.getElementById("avatar");
+  if (profile.avatar_url && TC.isHttpUrl(profile.avatar_url)) {
+    avatar.innerHTML = `<img class="avatar" src="${esc(profile.avatar_url)}" alt="">`;
+  } else {
+    avatar.textContent = initials(profile.artist_name || profile.email);
+  }
+
+  const [summaryRes, releasesRes] = await Promise.all([
+    sb.rpc("dashboard_summary", { p_days: 30 }),
+    sb.from("releases").select("id,title,release_type,release_date,cover_path,status").eq("artist_id", profile.id),
+  ]);
+  if (summaryRes.error) { TC.toast("Couldn't load stats: " + summaryRes.error.message, "error"); return; }
+  const s = summaryRes.data;
+  const releases = releasesRes.data || [];
+
+  if (!s.has_data) { document.getElementById("noData").hidden = false; return; }
+  document.getElementById("dataView").hidden = false;
+
+  const range = `${date(s.from)} – ${date(s.anchor)}`;
+  document.getElementById("reportRange").textContent = `Reported through ${date(s.anchor)}`;
+  document.getElementById("chartRange").textContent = range;
+
+  const setChange = (id, cur, prev) => {
+    const el = document.getElementById(id);
+    const p = pctChange(Number(cur), Number(prev));
+    if (p === null) { el.textContent = "No earlier period to compare"; el.className = "stat-change muted"; return; }
+    el.textContent = `${p >= 0 ? "+" : ""}${p.toFixed(1)}% vs previous 30 days`;
+    el.className = "stat-change" + (p < 0 ? " down" : "");
+  };
+
+  document.getElementById("statStreams").textContent = num(s.streams);
+  setChange("statStreamsChange", s.streams, s.prev_streams);
+  document.getElementById("statRevenue").textContent = money(s.revenue);
+  setChange("statRevenueChange", s.revenue, s.prev_revenue);
+  document.getElementById("statLifetime").textContent = num(s.lifetime_streams);
+  document.getElementById("statLifetimeRevenue").textContent = money(s.lifetime_revenue) + " earned all-time";
+  document.getElementById("statBalance").textContent = money(s.balance);
+
+  // Chart — fill gaps so every day in the window appears
+  const byDay = Object.fromEntries((s.daily || []).map((d) => [d.date, Number(d.streams)]));
+  const labels = [], values = [];
+  for (let d = toDate(s.from); d <= toDate(s.anchor); d.setDate(d.getDate() + 1)) {
+    const key = isoDay(d);
+    labels.push(date(key, { month: "short", day: "numeric" }));
+    values.push(byDay[key] || 0);
+  }
+  const ctx = document.getElementById("streamChart").getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 280);
+  grad.addColorStop(0, "rgba(155,178,255,0.35)");
+  grad.addColorStop(1, "rgba(155,178,255,0)");
+  new Chart(ctx, {
+    type: "line",
+    data: { labels, datasets: [{
+      data: values, borderColor: "#9bb2ff", backgroundColor: grad, fill: true,
+      borderWidth: 3, tension: 0.35, pointRadius: 0, pointHoverRadius: 5,
+      pointBackgroundColor: "#fff", pointBorderColor: "#9bb2ff",
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fullNum(c.parsed.y) + " streams" } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: "rgba(255,255,255,0.36)", maxTicksLimit: 7, font: { family: "Inter" } } },
+        y: { beginAtZero: true, grid: { color: "rgba(255,255,255,0.04)" },
+             ticks: { color: "rgba(255,255,255,0.36)", callback: (v) => num(v), font: { family: "Inter" } } },
+      },
+    },
+  });
+
+  // Platforms
+  const icon = (name) => (PLATFORMS.find((p) => p.name.toLowerCase() === String(name).toLowerCase()) || {}).icon || "•";
+  document.getElementById("platformTable").innerHTML = (s.platforms || []).length
+    ? s.platforms.map((p) => `
+      <div class="platform-row">
+        <div class="platform-left">
+          <div class="platform-icon">${esc(icon(p.platform))}</div>
+          <div class="platform-name"><strong>${esc(p.platform)}</strong><span>${num(p.streams)} Streams</span></div>
+        </div>
+        <strong>${money(p.revenue)}</strong>
+      </div>`).join("")
+    : `<p class="muted">No platform data in this period.</p>`;
+
+  // Top releases
+  const relById = Object.fromEntries(releases.map((r) => [r.id, r]));
+  const top = (s.releases || []).slice(0, 6);
+  document.getElementById("topReleases").innerHTML = top.length ? top.map((t) => {
+    const r = relById[t.release_id];
+    const title = r ? r.title : "Unassigned / catalog-wide";
+    const sub = r ? `${r.release_type}${r.release_date ? " • " + toDate(r.release_date).getFullYear() : ""}` : "Not matched to a release";
+    return `
+      <div class="track">
+        <div class="track-left">
+          <img src="${esc(coverUrl(r && r.cover_path))}" alt="">
+          <div class="track-info"><strong>${esc(title)}</strong><span>${esc(sub)}</span></div>
+        </div>
+        <div class="track-stats"><strong>${fullNum(t.streams)} Streams</strong><span>${money(t.revenue)} Earned</span></div>
+      </div>`;
+  }).join("") : `<p class="muted">No release-level data yet.</p>`;
+})();
+</script>
+
+</body>
+</html>

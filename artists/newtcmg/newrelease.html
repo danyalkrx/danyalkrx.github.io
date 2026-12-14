@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex">
+<title>Triple Crown — New Release</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/artists/logo.png">
+<link rel="stylesheet" href="/artists/portal.css">
+</head>
+
+<body>
+
+<div class="background-glow"></div>
+<button class="mobile-toggle" id="mobileToggle" aria-label="Open menu">☰</button>
+<div class="overlay" id="overlay"></div>
+<div id="sidebar-container"></div>
+
+<main class="main" id="main">
+
+  <div class="topbar">
+    <div class="page-title">
+      <h2>New Release</h2>
+      <p>Upload &amp; submit distribution metadata</p>
+    </div>
+  </div>
+
+  <form id="releaseForm" novalidate>
+
+    <section class="form-card">
+      <div class="form-grid">
+
+        <div class="form-section-title">Release Details</div>
+
+        <div class="field">
+          <label for="title">Release Title <span class="req">*</span></label>
+          <input id="title" type="text" required maxlength="200" placeholder="Release title exactly as it should appear">
+        </div>
+
+        <div class="field">
+          <label for="primary_artist">Primary Artist <span class="req">*</span></label>
+          <input id="primary_artist" type="text" required maxlength="200">
+        </div>
+
+        <div class="field">
+          <label for="featured_artists">Featured Artists</label>
+          <input id="featured_artists" type="text" placeholder="Separate names with commas">
+        </div>
+
+        <div class="field">
+          <label for="release_type">Release Type <span class="req">*</span></label>
+          <select id="release_type">
+            <option>Single</option>
+            <option>EP</option>
+            <option>Album</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="genre">Primary Genre <span class="req">*</span></label>
+          <input id="genre" type="text" required placeholder="e.g. Hip-Hop/Rap">
+        </div>
+
+        <div class="field">
+          <label for="language">Language <span class="req">*</span></label>
+          <input id="language" type="text" required value="English">
+        </div>
+
+        <div class="field">
+          <label for="release_date">Release Date <span class="req">*</span></label>
+          <input id="release_date" type="date" required>
+          <span class="hint" id="dateHint"></span>
+        </div>
+
+        <div class="field">
+          <label for="explicit">Explicit Content</label>
+          <select id="explicit">
+            <option value="false">No</option>
+            <option value="true">Yes</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="upc">UPC / Barcode</label>
+          <input id="upc" type="text" inputmode="numeric" placeholder="Leave blank and we'll assign one">
+        </div>
+
+        <div class="field">
+          <label for="cover">Cover Art <span class="req">*</span></label>
+          <input id="cover" type="file" accept="image/jpeg,image/png" required>
+          <span class="hint">JPG or PNG, square, at least 3000 × 3000 px. No logos, URLs or social handles.</span>
+          <div class="cover-preview" id="coverPreview" hidden><img alt=""><span class="hint"></span></div>
+        </div>
+
+        <div class="form-section-title">Credits &amp; Rights</div>
+
+        <div class="field full">
+          <label for="songwriters">Songwriters / Composers <span class="req">*</span></label>
+          <textarea id="songwriters" required placeholder="Full legal names, separated by commas"></textarea>
+        </div>
+
+        <div class="field full">
+          <label for="producers">Producers</label>
+          <textarea id="producers" placeholder="Separate names with commas"></textarea>
+        </div>
+
+        <div class="field full">
+          <label for="copyright_line">Copyright Line (©) <span class="req">*</span></label>
+          <input id="copyright_line" type="text" required>
+        </div>
+
+        <div class="field full">
+          <label for="phonographic_line">Sound Recording Line (℗) <span class="req">*</span></label>
+          <input id="phonographic_line" type="text" required>
+        </div>
+
+        <div class="field full">
+          <label for="lyrics">Lyrics</label>
+          <textarea id="lyrics" placeholder="Optional. For multi-track releases, put the track title above each set of lyrics."></textarea>
+        </div>
+
+        <div class="field full">
+          <label for="notes">Notes for the Label</label>
+          <textarea id="notes" placeholder="Split details, pitching notes, pre-save requests, anything we should know."></textarea>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="form-card">
+      <div class="form-grid">
+        <div class="form-section-title">Tracklist</div>
+        <div class="full">
+          <div id="tracks"></div>
+          <div style="margin-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+            <span class="hint muted" id="audioHint"></span>
+            <button type="button" class="btn btn-sm" id="addTrack">+ Add Track</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-card">
+      <label class="check">
+        <input type="checkbox" id="rights" required>
+        <span>I confirm I own or control all rights to this recording, artwork and any samples, and that the
+        metadata above is accurate. I understand releases with unlicensed content will be removed.</span>
+      </label>
+
+      <div id="formError" class="notice error" style="margin-top:20px" hidden></div>
+
+      <div class="submit-wrap">
+        <span class="progress-text" id="progress"></span>
+        <button class="btn btn-primary" type="submit" id="submitBtn">Submit Release</button>
+      </div>
+    </section>
+
+  </form>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/artists/config.js"></script>
+<script src="/artists/app.js"></script>
+
+<script>
+(async () => {
+  const { sb, cfg, esc, isoDay, toast } = TC;
+  const { user, profile } = await TC.requireAuth();
+
+  const $ = (id) => document.getElementById(id);
+  const year = new Date().getFullYear();
+  const artist = profile.artist_name || "";
+  const maxAudioMb = Number(cfg.MAX_AUDIO_MB) || 50;
+
+  $("primary_artist").value = artist;
+  $("copyright_line").value = `© ${year} ${artist}`.trim();
+  $("phonographic_line").value = `℗ ${year} ${artist}`.trim();
+
+  const lead = Number(cfg.MIN_LEAD_DAYS) || 14;
+  const minDate = new Date(); minDate.setDate(minDate.getDate() + lead);
+  $("release_date").min = isoDay(minDate);
+  $("dateHint").textContent = `Earliest available: ${TC.date(isoDay(minDate))}. Allow 3–4 weeks if you want playlist pitching.`;
+  $("audioHint").textContent = `WAV or FLAC, 16/24-bit, 44.1 kHz or higher. Max ${maxAudioMb} MB per file.`;
+
+  /* ---------- tracks ---------- */
+  const tracksEl = $("tracks");
+  function addTrack(prefill = {}) {
+    const row = document.createElement("div");
+    row.className = "track-row";
+    row.innerHTML = `
+      <div class="pos"></div>
+      <div class="field"><label>Track Title *</label><input class="t-title" type="text" maxlength="200" value="${esc(prefill.title || "")}"></div>
+      <div class="field"><label>Featuring</label><input class="t-feat" type="text" placeholder="Optional"></div>
+      <div class="field"><label>ISRC</label><input class="t-isrc" type="text" placeholder="Optional" maxlength="15"></div>
+      <div class="field"><label>Audio *</label><input class="t-audio" type="file" accept=".wav,.flac,audio/wav,audio/x-wav,audio/flac"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+        <label class="check"><input class="t-explicit" type="checkbox"> Explicit</label>
+        <button type="button" class="btn btn-sm btn-danger t-remove">Remove</button>
+      </div>`;
+    tracksEl.appendChild(row);
+    renumber();
+  }
+  function renumber() {
+    const rows = [...tracksEl.querySelectorAll(".track-row")];
+    rows.forEach((r, i) => {
+      r.querySelector(".pos").textContent = i + 1;
+      r.querySelector(".t-remove").hidden = rows.length === 1;
+    });
+  }
+  tracksEl.addEventListener("click", (e) => {
+    if (e.target.classList.contains("t-remove")) { e.target.closest(".track-row").remove(); renumber(); }
+  });
+  $("addTrack").addEventListener("click", () => addTrack());
+  addTrack();
+  $("title").addEventListener("input", () => {
+    // Keep a single's track title in sync with the release title until the artist edits it
+    const rows = tracksEl.querySelectorAll(".track-row");
+    if (rows.length === 1 && $("release_type").value === "Single") {
+      const t = rows[0].querySelector(".t-title");
+      if (!t.dataset.touched) t.value = $("title").value;
+    }
+  });
+  tracksEl.addEventListener("input", (e) => { if (e.target.classList.contains("t-title")) e.target.dataset.touched = "1"; });
+
+  /* ---------- cover validation ---------- */
+  let coverOk = false;
+  $("cover").addEventListener("change", async () => {
+    coverOk = false;
+    const f = $("cover").files[0];
+    const prev = $("coverPreview");
+    prev.hidden = true;
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      prev.hidden = false;
+      prev.querySelector("img").src = url;
+      const msg = prev.querySelector(".hint");
+      if (w !== h) msg.textContent = `✕ ${w} × ${h} — artwork must be square.`;
+      else if (w < 3000) msg.textContent = `✕ ${w} × ${h} — must be at least 3000 × 3000.`;
+      else if (f.size > 20 * 1024 * 1024) msg.textContent = "✕ File is over 20 MB.";
+      else { msg.textContent = `✓ ${w} × ${h}`; coverOk = true; }
+    };
+    img.onerror = () => { prev.hidden = false; prev.querySelector(".hint").textContent = "✕ Couldn't read this image."; };
+    img.src = url;
+  });
+
+  /* ---------- submit ---------- */
+  const showError = (msg) => { const el = $("formError"); el.textContent = msg; el.hidden = !msg; if (msg) el.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  const extOf = (name) => (name.split(".").pop() || "").toLowerCase();
+  const safeName = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "track";
+
+  function validate() {
+    document.querySelectorAll(".invalid").forEach((el) => el.classList.remove("invalid"));
+    const errors = [];
+    ["title", "primary_artist", "genre", "language", "release_date", "songwriters", "copyright_line", "phonographic_line"].forEach((id) => {
+      if (!$(id).value.trim()) { $(id).classList.add("invalid"); errors.push(id); }
+    });
+    if (errors.length) return "Please fill in all required fields.";
+    if ($("release_date").value < $("release_date").min) { $("release_date").classList.add("invalid"); return `Release date must be on or after ${TC.date($("release_date").min)}.`; }
+    if (!$("cover").files[0]) { $("cover").classList.add("invalid"); return "Please add cover art."; }
+    if (!coverOk) { $("cover").classList.add("invalid"); return "Cover art doesn't meet the requirements (square, at least 3000 × 3000 px)."; }
+    const upc = $("upc").value.trim();
+    if (upc && !/^\d{12,13}$/.test(upc)) { $("upc").classList.add("invalid"); return "UPC must be 12 or 13 digits."; }
+
+    const rows = [...tracksEl.querySelectorAll(".track-row")];
+    const type = $("release_type").value;
+    if (type === "Single" && rows.length > 3) return "A single can have at most 3 tracks — choose EP or Album.";
+    if (type !== "Single" && rows.length < 2) return `An ${type} needs at least 2 tracks.`;
+    for (const [i, r] of rows.entries()) {
+      const t = r.querySelector(".t-title"), a = r.querySelector(".t-audio"), isrc = r.querySelector(".t-isrc");
+      if (!t.value.trim()) { t.classList.add("invalid"); return `Track ${i + 1} needs a title.`; }
+      const f = a.files[0];
+      if (!f) { a.classList.add("invalid"); return `Track ${i + 1} needs an audio file.`; }
+      if (!["wav", "flac"].includes(extOf(f.name))) { a.classList.add("invalid"); return `Track ${i + 1}: audio must be WAV or FLAC.`; }
+      if (f.size > maxAudioMb * 1024 * 1024) { a.classList.add("invalid"); return `Track ${i + 1}: file is over ${maxAudioMb} MB.`; }
+      const code = isrc.value.trim().replace(/-/g, "").toUpperCase();
+      if (code && !/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(code)) { isrc.classList.add("invalid"); return `Track ${i + 1}: ISRC should look like CAABC2600001.`; }
+    }
+    if (!$("rights").checked) return "Please confirm you own or control the rights.";
+    return null;
+  }
+
+  let uploading = false;
+  window.addEventListener("beforeunload", (e) => { if (uploading) { e.preventDefault(); e.returnValue = ""; } });
+
+  $("releaseForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = validate();
+    showError(err);
+    if (err) return;
+
+    const btn = $("submitBtn"), progress = $("progress");
+    btn.disabled = true; uploading = true;
+    const releaseId = crypto.randomUUID();
+    const base = `${user.id}/${releaseId}`;
+
+    try {
+      const upload = async (bucket, path, file) => {
+        const { error } = await sb.storage.from(bucket).upload(path, file, { contentType: file.type || undefined, upsert: false });
+        if (error) throw new Error(`Upload failed (${file.name}): ${error.message}`);
+        return path;
+      };
+
+      progress.textContent = "Uploading cover art…";
+      const cover = $("cover").files[0];
+      const coverPath = await upload("covers", `${base}/cover.${extOf(cover.name) === "png" ? "png" : "jpg"}`, cover);
+
+      const rows = [...tracksEl.querySelectorAll(".track-row")];
+      const tracks = [];
+      for (const [i, r] of rows.entries()) {
+        progress.textContent = `Uploading audio ${i + 1} of ${rows.length}…`;
+        const file = r.querySelector(".t-audio").files[0];
+        const title = r.querySelector(".t-title").value.trim();
+        const audioPath = await upload("audio", `${base}/${String(i + 1).padStart(2, "0")}-${safeName(title)}.${extOf(file.name)}`, file);
+        tracks.push({
+          release_id: releaseId,
+          position: i + 1,
+          title,
+          featured_artists: r.querySelector(".t-feat").value.trim() || null,
+          isrc: r.querySelector(".t-isrc").value.trim().replace(/-/g, "").toUpperCase() || null,
+          explicit: r.querySelector(".t-explicit").checked,
+          audio_path: audioPath,
+        });
+      }
+
+      progress.textContent = "Saving release…";
+      const val = (id) => $(id).value.trim() || null;
+      const { error: relErr } = await sb.from("releases").insert({
+        id: releaseId,
+        title: val("title"),
+        primary_artist: val("primary_artist"),
+        featured_artists: val("featured_artists"),
+        release_type: $("release_type").value,
+        genre: val("genre"),
+        language: val("language"),
+        release_date: val("release_date"),
+        explicit: $("explicit").value === "true" || tracks.some((t) => t.explicit),
+        upc: val("upc"),
+        songwriters: val("songwriters"),
+        producers: val("producers"),
+        copyright_line: val("copyright_line"),
+        phonographic_line: val("phonographic_line"),
+        lyrics: val("lyrics"),
+        notes: val("notes"),
+        cover_path: coverPath,
+        rights_confirmed: $("rights").checked,
+      });
+      if (relErr) throw new Error("Couldn't save the release: " + relErr.message);
+
+      const { error: trErr } = await sb.from("tracks").insert(tracks);
+      if (trErr) throw new Error("Release saved but the tracklist failed — please contact the label. (" + trErr.message + ")");
+
+      uploading = false;
+      location.href = "releasestcmg.html?submitted=1";
+    } catch (ex) {
+      console.error(ex);
+      showError(ex.message || String(ex));
+      progress.textContent = "";
+      btn.disabled = false; uploading = false;
+    }
+  });
+})();
+</script>
+
+</body>
+</html>

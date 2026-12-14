@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Artist Login | Triple Crown Media Group</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/artists/logo.png">
+<link rel="apple-touch-icon" href="/artists/logo.png">
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: radial-gradient(circle at 50% 30%, #0b0a09 0%, #050404 55%, #020202 100%);
+  color: rgba(255,255,255,0.92);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0;
+  background-image: url("https://grainy-gradients.vercel.app/noise.svg");
+  opacity: 0.04; pointer-events: none;
+}
+.background-glow {
+  position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255,255,255,0.03), transparent 60%),
+    radial-gradient(circle at 70% 80%, rgba(120,140,255,0.02), transparent 65%),
+    linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.85));
+}
+
+.login-wrap {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 150px 20px 60px;
+}
+.login-card {
+  width: 100%; max-width: 420px; padding: 38px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(10,8,7,0.55);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 80px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.02);
+}
+.login-title {
+  text-transform: uppercase; letter-spacing: 0.35em; font-size: 0.75rem;
+  color: rgba(255,255,255,0.5); margin-bottom: 24px; text-align: center;
+}
+.login-card input {
+  width: 100%; padding: 14px; margin-bottom: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.9);
+  outline: none; font: 0.95rem 'Inter', sans-serif;
+}
+.login-card input:focus { border-color: rgba(255,255,255,0.25); }
+.login-card button[type="submit"] {
+  width: 100%; margin-top: 10px; padding: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: white; text-transform: uppercase; letter-spacing: 0.25em;
+  font: 800 0.75rem 'Inter', sans-serif;
+  cursor: pointer; transition: 0.25s ease;
+}
+.login-card button[type="submit"]:hover:not(:disabled) { background: white; color: black; }
+.login-card button:disabled { opacity: 0.5; cursor: wait; }
+
+.link-btn {
+  background: none; border: none; color: rgba(255,255,255,0.5);
+  font: 600 0.7rem 'Inter', sans-serif; letter-spacing: 0.12em; text-transform: uppercase;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 4px;
+}
+.link-btn:hover { color: white; }
+.row { display: flex; justify-content: space-between; margin-top: 18px; gap: 12px; flex-wrap: wrap; }
+.row a { color: rgba(255,255,255,0.5); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; }
+
+.msg { margin-top: 16px; font-size: 0.82rem; line-height: 1.6; text-align: center; min-height: 1em; }
+.msg.error { color: #ff9b9b; }
+.msg.ok { color: #7dffbc; }
+
+.note {
+  margin-top: 22px; font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase;
+  color: rgba(255,255,255,0.35); text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="background-glow"></div>
+<div id="header-placeholder"></div>
+
+<div class="login-wrap">
+  <div class="login-card">
+
+    <div class="login-title" id="cardTitle">Artist Access</div>
+
+    <form id="loginForm">
+      <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button type="submit" id="loginBtn">Login</button>
+    </form>
+
+    <form id="resetForm" hidden>
+      <input id="resetEmail" type="email" placeholder="Email" autocomplete="email" required>
+      <button type="submit" id="resetBtn">Send Reset Link</button>
+    </form>
+
+    <div class="msg" id="msg"></div>
+
+    <div class="row">
+      <button class="link-btn" id="toggleReset" type="button">Forgot password?</button>
+      <a href="applytcmg.html">Not a client? Apply</a>
+    </div>
+
+    <div class="note">Triple Crown Media Group</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/artists/config.js"></script>
+<script src="/artists/app.js"></script>
+
+<script>
+(async () => {
+  const { sb, configured, safeNext, qs, pageUrl } = TC;
+  const $ = (id) => document.getElementById(id);
+  const say = (text, type = "error") => { $("msg").textContent = text; $("msg").className = "msg " + type; };
+
+  if (qs("error") === "profile") say("Your account isn't fully set up yet — please contact the label.");
+
+  async function goToPortal(userId) {
+    const next = safeNext(qs("next"));
+    if (next) return location.replace(next);
+    const { data } = await sb.from("profiles").select("role").eq("id", userId).single();
+    location.replace(data && data.role === "admin" ? "admintcmg.html" : "dashboardtcmg.html");
+  }
+
+  if (configured) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) return goToPortal(session.user.id);
+  }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!configured) return say("The portal isn't connected yet (see /artists/config.js).");
+    $("loginBtn").disabled = true; say("", "ok");
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: $("email").value.trim(),
+      password: $("password").value,
+    });
+    if (error) {
+      $("loginBtn").disabled = false;
+      return say(error.message === "Invalid login credentials" ? "Incorrect email or password." : error.message);
+    }
+    goToPortal(data.user.id);
+  });
+
+  $("toggleReset").addEventListener("click", () => {
+    const showReset = $("resetForm").hidden;
+    $("resetForm").hidden = !showReset;
+    $("loginForm").hidden = showReset;
+    $("cardTitle").textContent = showReset ? "Reset Password" : "Artist Access";
+    $("toggleReset").textContent = showReset ? "Back to login" : "Forgot password?";
+    if (showReset) $("resetEmail").value = $("email").value;
+    say("", "ok");
+  });
+
+  $("resetForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!configured) return say("The portal isn't connected yet (see /artists/config.js).");
+    $("resetBtn").disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail($("resetEmail").value.trim(), {
+      redirectTo: pageUrl("setpassword.html"),
+    });
+    $("resetBtn").disabled = false;
+    if (error) return say(error.message);
+    say("If that email has an account, a reset link is on its way.", "ok");
+  });
+})();
+</script>
+
+</body>
+</html>

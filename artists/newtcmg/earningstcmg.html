@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex">
+<title>Triple Crown — Earnings</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/artists/logo.png">
+<link rel="stylesheet" href="/artists/portal.css">
+</head>
+
+<body>
+
+<div class="background-glow"></div>
+<button class="mobile-toggle" id="mobileToggle" aria-label="Open menu">☰</button>
+<div class="overlay" id="overlay"></div>
+<div id="sidebar-container"></div>
+
+<main class="main" id="main">
+
+  <div class="topbar">
+    <div class="page-title">
+      <h2>Earnings</h2>
+      <p>Royalties &amp; payouts</p>
+    </div>
+  </div>
+
+  <section class="stats-grid">
+    <div class="card">
+      <div class="stat-label">Available Balance</div>
+      <div class="stat-value" id="available">—</div>
+      <div class="stat-change muted" id="minNote"></div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Pending Payouts</div>
+      <div class="stat-value" id="pending">—</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Paid To Date</div>
+      <div class="stat-value" id="paid">—</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Lifetime Earnings</div>
+      <div class="stat-value" id="lifetime">—</div>
+    </div>
+  </section>
+
+  <section class="content-grid">
+
+    <div class="card">
+      <div class="chart-title">
+        <h3>Monthly Statement</h3>
+        <p>Your share after the label's distribution fee</p>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Month</th><th class="num">Streams</th><th class="num">Earnings</th></tr></thead>
+          <tbody id="monthly"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-title">
+        <h3>Get Paid</h3>
+        <p>Payouts are sent by the label</p>
+      </div>
+      <form id="payoutForm" style="margin-top:24px;display:flex;flex-direction:column;gap:18px">
+        <div class="field">
+          <label for="payoutEmail">Payout Email (Interac e-Transfer / PayPal)</label>
+          <input id="payoutEmail" type="email" placeholder="you@example.com">
+        </div>
+        <button type="button" class="btn" id="saveEmail">Save Payout Email</button>
+        <button type="submit" class="btn btn-primary" id="requestBtn" disabled>Request Payout</button>
+        <p class="muted" id="requestNote" style="font-size:0.8rem;line-height:1.6"></p>
+      </form>
+    </div>
+
+  </section>
+
+  <section class="card">
+    <div class="chart-title">
+      <h3>Payout History</h3>
+      <p>Requests and completed payments</p>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Requested</th><th>Status</th><th>Paid</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/artists/config.js"></script>
+<script src="/artists/app.js"></script>
+
+<script>
+(async () => {
+  const { sb, cfg, esc, money, fullNum, date, statusBadge, toast } = TC;
+  const { profile } = await TC.requireAuth();
+  const $ = (id) => document.getElementById(id);
+  const minPayout = Number(cfg.MIN_PAYOUT) || 0;
+
+  $("payoutEmail").value = profile.payout_email || "";
+  $("minNote").textContent = minPayout ? `Minimum payout ${money(minPayout)}` : "";
+
+  let summary = null;
+
+  async function load() {
+    const [{ data: s, error }, { data: payouts }] = await Promise.all([
+      sb.rpc("earnings_summary"),
+      sb.from("payouts").select("*").eq("artist_id", profile.id).order("requested_at", { ascending: false }),
+    ]);
+    if (error) { toast("Couldn't load earnings: " + error.message, "error"); return; }
+    summary = s;
+
+    $("available").textContent = money(s.available);
+    $("pending").textContent = money(s.pending);
+    $("paid").textContent = money(s.paid);
+    $("lifetime").textContent = money(s.lifetime);
+
+    $("monthly").innerHTML = (s.monthly || []).length
+      ? s.monthly.map((m) => `<tr>
+          <td>${esc(date(m.month + "-01", { year: "numeric", month: "long" }))}</td>
+          <td class="num">${fullNum(m.streams)}</td>
+          <td class="num">${money(m.revenue)}</td></tr>`).join("")
+      : `<tr><td colspan="3" class="muted">No earnings reported yet.</td></tr>`;
+
+    $("history").innerHTML = (payouts || []).length
+      ? payouts.map((p) => `<tr>
+          <td>${esc(date(p.requested_at))}</td>
+          <td>${statusBadge(p.status)}</td>
+          <td>${p.paid_at ? esc(date(p.paid_at)) : "—"}</td>
+          <td>${esc(p.reference || "—")}</td>
+          <td class="num">${money(p.amount)}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">No payouts yet.</td></tr>`;
+
+    refreshRequestButton();
+  }
+
+  function refreshRequestButton() {
+    const email = $("payoutEmail").value.trim();
+    const avail = Number(summary?.available || 0);
+    let note = "";
+    if (!profile.payout_email) note = "Save a payout email first.";
+    else if (avail < minPayout) note = `You can request a payout once your balance reaches ${money(minPayout)}.`;
+    else note = `This requests your full available balance (${money(avail)}). Payments are usually sent within 10 business days.`;
+    $("requestNote").textContent = note;
+    $("requestBtn").disabled = !profile.payout_email || !email || avail < minPayout || avail <= 0;
+  }
+
+  $("saveEmail").addEventListener("click", async () => {
+    const email = $("payoutEmail").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast("Enter a valid email", "error"); return; }
+    const { error } = await sb.from("profiles").update({ payout_email: email }).eq("id", profile.id);
+    if (error) { toast(error.message, "error"); return; }
+    profile.payout_email = email;
+    toast("Payout email saved");
+    refreshRequestButton();
+  });
+
+  $("payoutForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const amount = Math.floor(Number(summary.available) * 100) / 100;
+    if (!confirm(`Request a payout of ${money(amount)} to ${profile.payout_email}?`)) return;
+    $("requestBtn").disabled = true;
+    const { error } = await sb.from("payouts").insert({
+      artist_id: profile.id, amount, status: "requested", method: "email:" + profile.payout_email,
+    });
+    if (error) { toast("Request failed: " + error.message, "error"); refreshRequestButton(); return; }
+    toast("Payout requested");
+    load();
+  });
+
+  load();
+})();
+</script>
+
+</body>
+</html>
