@@ -6,8 +6,8 @@
    row-level security rules in supabase/schema.sql.)
 ========================================================= */
 window.TC_CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-PUBLIC-KEY",
+  SUPABASE_URL: "https://pjgwugrhyghmyntzrfzb.supabase.co/rest/v1/",
+  SUPABASE_ANON_KEY: "sb_publishable_3E9o-wjhz1UF_Yolgp4d5Q_i-ZSUJgu",
 
   CURRENCY: "USD",            // currency earnings are reported in
   MIN_PAYOUT: 50,             // minimum balance before an artist can request a payout
